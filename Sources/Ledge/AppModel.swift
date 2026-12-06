@@ -2093,11 +2093,14 @@ final class AppModel {
         guard mediaPayload.hasMedia, let title = mediaPayload.title else { return }
         let now = Date()
         let playing = isPlayingNow
+        // A site that only reports its own name gets that name, a generic
+        // line and its mark, not the browser's icon.
+        let generic = GenericStreamingCard.card(for: mediaPayload)
         presenter.controller.setMedia(
             MediaPresentation(
-                title: title,
-                artist: mediaPayload.artist,
-                artwork: mediaPayload.artworkData,
+                title: generic?.title ?? title,
+                artist: generic?.subtitle ?? mediaPayload.artist,
+                artwork: generic.flatMap { StreamingMark.pngData(for: $0.service) } ?? mediaPayload.artworkData,
                 isPlaying: playing,
                 elapsed: livePosition(at: now),
                 duration: mediaPayload.duration,
