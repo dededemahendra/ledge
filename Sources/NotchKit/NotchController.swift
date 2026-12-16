@@ -309,6 +309,10 @@ public final class NotchController {
     /// other kind has.
     public private(set) var media: MediaPresentation?
 
+    /// The audio bars' levels (2026-12-16), kept apart so their 30 Hz updates
+    /// redraw only the bars. `AppModel` fills it.
+    public let audioLevels = AudioLevels()
+
     /// The panel's output picker, kept current by `AppModel` from
     /// `DeviceService`. Empty until the device service reports.
     public private(set) var outputs: [OutputOption] = []
