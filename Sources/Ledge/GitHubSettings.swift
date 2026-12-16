@@ -52,7 +52,7 @@ struct GitHubSettings: View {
                     // observable, and the card can ask for a token before the
                     // pane redraws.
                     if model.githubNeedsToken || wantsToken || model.githubStatus == .signInAgain {
-                        SettingsRow("Token", detail: "A token with the repo and read:org scopes, from github.com › Settings › Developer settings.",
+                        SettingsRow("Token", detail: "Needs the repo and read:org scopes.",
                                     symbol: "key.fill", color: Color(nsColor: .systemYellow)) {
                             HStack(spacing: 8) {
                                 SecureField("Token", text: Binding(get: { token }, set: { token = $0 }))
@@ -69,25 +69,25 @@ struct GitHubSettings: View {
                     }
                 }
             } footer: {
-                Text("While connected, Ledge asks api.github.com every minute, or every 20 seconds while something runs, and fetches people's pictures from GitHub's image server. Your token stays with gh or in your Keychain.")
+                Text("Your token stays with gh or in your Keychain.")
             }
             Section {
-                moment("Checks running", "A ring that fills check by check, and a clock.",
+                moment("Checks running",
                        symbol: "circle.dotted", color: .systemYellow, \.githubChecksRunning, .githubRunning)
-                moment("Checks finished", "Passed or failed, once for each commit.",
+                moment("Checks finished",
                        symbol: "checkmark.circle.fill", color: .systemGreen, \.githubChecksFinished, .githubChecks)
-                moment("Reviews and comments", "Approvals, change requests and comments, bots included.",
+                moment("Reviews and comments",
                        symbol: "bubble.left.fill", color: .systemOrange, \.githubReviews, .githubReviews)
-                moment("Merges and closes", "When someone else merges or closes one.",
+                moment("Merges and closes",
                        symbol: "arrow.triangle.merge", color: .systemPurple, \.githubMerges, .githubMerges)
             } header: {
                 Text("Your pull requests")
             }
             .opacity(settings.githubConnected ? 1 : 0.55)
             Section {
-                moment("Review requests", "When someone asks for your review.",
+                moment("Review requests",
                        symbol: "eye.fill", color: .systemBlue, \.githubReviewRequests, .githubRequests)
-                moment("Your runs outside PRs", "Runs you start with a push, a tag or a deploy.",
+                moment("Your runs outside PRs",
                        symbol: "play.circle.fill", color: .systemGray, \.githubMyRuns, .githubRuns)
             } header: {
                 Text("Around you")
@@ -96,9 +96,9 @@ struct GitHubSettings: View {
         }
     }
 
-    private func moment(_ title: String, _ detail: String, symbol: String, color: NSColor,
+    private func moment(_ title: String, symbol: String, color: NSColor,
                         _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene) -> some View {
-        SettingsRow(title, detail: detail, symbol: symbol, color: Color(nsColor: color), scene: scene, director: director) {
+        SettingsRow(title, symbol: symbol, color: Color(nsColor: color), scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()
         }
@@ -120,7 +120,7 @@ struct GitHubWelcomeCard: View {
             Text("Your pull requests on the island")
                 .font(.headline)
                 .padding(.top, 2)
-            Text("Checks as they run and finish, reviews, merges and review requests, across all your repos. Ledge asks GitHub only once you connect.")
+            Text("Ledge asks GitHub only once you connect.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

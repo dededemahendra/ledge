@@ -28,16 +28,14 @@ struct GeneralSettings: View {
                     .asPaneHeader()
             }
             Section {
-                SettingsRow("Launch at login", detail: "Start Ledge when you log in.",
+                SettingsRow("Launch at login",
                             symbol: "power", color: Color(nsColor: .systemGray)) {
                     Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                         .labelsHidden()
                 }
-            } footer: {
-                Text("macOS keeps its own switch in System Settings › General › Login Items.")
             }
             Section {
-                SettingsRow("Open the island on hover", detail: "How long the pointer rests on the island before it opens.",
+                SettingsRow("Open the island on hover",
                             symbol: "cursorarrow.rays", color: Color(nsColor: .systemBlue), scene: .hoverCard, director: director) {
                     Picker("Open the island on hover", selection: Binding(
                         get: { settings.hoverDwell },
@@ -54,17 +52,15 @@ struct GeneralSettings: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-                SettingsRow("Song title on track change", detail: "One line under the island for three seconds.",
+                SettingsRow("Song title on track change",
                             symbol: "music.note", color: Color(nsColor: .systemPink), scene: .songCaption, director: director) {
                     Toggle("Song title on track change",
                            isOn: playing(\.showsSongCaption, .songCaption, settings: settings, director: director))
                         .labelsHidden()
                 }
-            } footer: {
-                Text("A short pause keeps a pointer passing through the notch from opening the island.")
             }
             Section {
-                SettingsRow("Check for updates", detail: "Once a day, Ledge asks GitHub whether a newer version is out.",
+                SettingsRow("Check for updates",
                             symbol: "arrow.down.circle.fill", color: Color(nsColor: .systemGreen), scene: .update, director: director) {
                     Toggle("Check for updates", isOn: playing(\.checksForUpdates, .update, settings: settings, director: director))
                         .labelsHidden()
@@ -98,37 +94,37 @@ struct IslandSettings: View {
                     .asPaneHeader()
             }
             Section {
-                row("Volume and brightness", "The level in the island, in place of the system's overlay.",
+                row("Volume and brightness",
                     "speaker.wave.2.fill", .systemBlue, \.showsVolumeBrightness, .volume)
-                row("Caps Lock", "A blip when Caps Lock turns on or off.",
+                row("Caps Lock",
                     "capslock.fill", .systemTeal, \.showsCapsLock, .capsLock)
             } header: {
                 Text("Keys")
             } footer: {
-                Text("Volume and brightness replace the system's own overlay while on. Needs Accessibility.")
+                Text("Volume and brightness need Accessibility.")
             }
             Section {
-                row("Battery and charging", "Plugging in, the charge, and a low battery.",
+                row("Battery and charging",
                     "battery.100percent.bolt", .systemGreen, \.showsBattery, .battery)
-                row("Headphones and speakers", "An output connecting, with its charge.",
+                row("Headphones and speakers",
                     "headphones", .systemPurple, \.showsDevices, .headphones)
-                row("Focus", "A Focus turning on or off, in its own colour.",
+                row("Focus",
                     "moon.fill", .systemIndigo, \.showsFocus, .focus)
-                row("Clock timers and stopwatch", "A timer or stopwatch running in the Clock app.",
+                row("Clock timers and stopwatch",
                     "timer", .systemOrange, \.showsClockTimers, .timer)
-                row("Calls", "The app and how long, while the mic is on",
+                row("Calls",
                     "phone.fill", .systemGreen, \.showsCalls, .call)
-                row("Long commands", model.longCommandsProblem ?? "zsh commands that ran 10 seconds or more",
-                    "terminal", .systemGray, \.showsLongCommands, .longCommand)
+                row("Long commands", "terminal", .systemGray, \.showsLongCommands, .longCommand,
+                    detail: model.longCommandsProblem)
             } header: {
                 Text("What happens on the Mac")
             } footer: {
-                Text("Long commands adds a marked block to ~/.zshrc and keeps a backup. New terminal windows pick it up; run exec zsh in open ones.")
+                Text("Adds a marked block to ~/.zshrc, with a backup.")
             }
             if !settings.hiddenCallApps.isEmpty {
                 Section {
                     ForEach(settings.hiddenCallApps, id: \.self) { bundleID in
-                        SettingsRow(Self.appName(bundleID), detail: "Marked “Not a call”", scene: .call, director: director) {
+                        SettingsRow(Self.appName(bundleID), scene: .call, director: director) {
                             AppIcon(bundleIdentifier: bundleID)
                         } control: {
                             Button {
@@ -144,34 +140,32 @@ struct IslandSettings: View {
                 } header: {
                     Text("Not calls")
                 } footer: {
-                    Text("Apps that hold the mic without being a call. Remove one to show it on the island again.")
+                    Text("Apps not counted as calls. Remove one to show it again.")
                 }
             }
             Section {
-                row("Live Activities", "Scores and deliveries from your iPhone.",
+                row("Live Activities",
                     "iphone", .systemGray, \.showsLiveActivities, .liveActivity)
             } header: {
                 Text("From the iPhone")
             } footer: {
-                Text("A match shows its crests and score around the notch and keeps up by the second; hover for the card. Needs Screen Recording for the crests. While this is on, the system's own card is held open out of sight, so the menu bar's pill shows its collapse arrow; switching it off gives the card back.")
+                Text("The crests need Screen Recording.")
             }
             Section {
-                row("Calendar events", "A blip before a meeting, and again as it starts.",
+                row("Calendar events",
                     "calendar", .systemRed, \.showsCalendarEvents, .meeting)
-                row("Reminders with a time", "A reminder's ring before it is due.",
+                row("Reminders with a time",
                     "checklist", .systemOrange, \.showsReminders, .reminder)
             } header: {
                 Text("Coming up")
-            } footer: {
-                Text("A blip a few minutes before, and again as it starts. Resting on the island with nothing playing shows the next one.")
             }
             Section {
-                row("Show on the lock screen", "The island over the lock screen, to look at.",
+                row("Show on the lock screen",
                     "lock.fill", .systemGray, \.showsOnLockScreen, .lockScreen)
             } header: {
                 Text("Lock screen")
             } footer: {
-                Text("While the Mac is locked the island shows what it shows unlocked, meeting and reminder titles included, for anyone at the Mac to see. Resting on it opens the card to look at; nothing on it can be pressed until you unlock.")
+                Text("Meeting and reminder titles show to anyone at the Mac.")
             }
         }
     }
@@ -182,8 +176,9 @@ struct IslandSettings: View {
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
 
-    private func row(_ title: String, _ detail: String, _ symbol: String, _ color: NSColor,
-                     _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene) -> some View {
+    private func row(_ title: String, _ symbol: String, _ color: NSColor,
+                     _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene,
+                     detail: String? = nil) -> some View {
         SettingsRow(title, detail: detail, symbol: symbol, color: Color(nsColor: color), scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()
@@ -216,13 +211,13 @@ struct MediaSettings: View {
                     Toggle("Audio visualizer", isOn: playing(\.showsAudioVisualizer, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
-                SettingsRow("Creature in the ear", detail: "A tiny cat that hops to the bass and sleeps when the music pauses.", symbol: "pawprint.fill",
+                SettingsRow("Creature in the ear", symbol: "pawprint.fill",
                             color: Color(nsColor: .systemOrange), scene: .nowPlaying, director: director) {
                     Toggle("Creature in the ear", isOn: playing(\.showsCreature, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
             } footer: {
-                Text("Bars that move with the sound, in the island's right ear. The creature takes that place when switched on, and hops to the bass only while the visualizer is on. macOS asks once to let Ledge hear system audio; Ledge never records or sends it.")
+                Text("macOS asks once to let Ledge hear system audio. Nothing is recorded or sent.")
             }
             Section {
                 sourceRows(AppSettings.knownMusicSources, content: content)
@@ -233,8 +228,6 @@ struct MediaSettings: View {
                 sourceRows(AppSettings.knownBrowserSources, content: content)
             } header: {
                 Text("Video from")
-            } footer: {
-                Text("The island follows music from these apps, and video from these browsers while it plays. Calls and live streams never take the notch.")
             }
         }
     }
@@ -305,7 +298,7 @@ struct CalendarSettings: View {
                     .asPaneHeader()
             }
             Section {
-                SettingsRow("Remind me before an event", detail: "How long before an event its blip appears.",
+                SettingsRow("Remind me before an event",
                             symbol: "bell.badge.fill", color: Color(nsColor: .systemRed), scene: .meeting, director: director) {
                     Picker("Remind me before an event", selection: Binding(
                         get: { settings.calendarLeadMinutes },
@@ -321,8 +314,6 @@ struct CalendarSettings: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-            } footer: {
-                Text("And again as it starts. A click on the blip joins the call, or opens the event in Calendar or Reminders.")
             }
             if calendars.isEmpty {
                 Section {
@@ -346,8 +337,6 @@ struct CalendarSettings: View {
                     }
                 } header: {
                     Text("Calendars")
-                } footer: {
-                    Text("A calendar added later is followed until you switch it off here.")
                 }
             }
             if !lists.isEmpty {
@@ -362,8 +351,6 @@ struct CalendarSettings: View {
                     }
                 } header: {
                     Text("Reminder lists")
-                } footer: {
-                    Text("Only reminders with a time of day are shown.")
                 }
             }
         }
@@ -470,8 +457,6 @@ struct PermissionsSettings: View {
                             }
                         }
                     }
-                } footer: {
-                    Text("Ledge asks for nothing it does not need. Each grant unlocks one thing and can be turned off again in System Settings.")
                 }
             }
         }
@@ -519,7 +504,7 @@ struct AboutSettings: View {
                 Text("Updates")
             }
             Section {
-                SettingsRow("Latest release", detail: "The downloads page on GitHub.",
+                SettingsRow("Latest release",
                             symbol: "arrow.down.circle.fill", color: Color(nsColor: .systemGreen)) {
                     Button("Open") { open("https://github.com/dededemahendra/ledge/releases/latest") }
                 }
