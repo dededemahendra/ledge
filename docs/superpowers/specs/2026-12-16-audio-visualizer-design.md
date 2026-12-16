@@ -1,6 +1,12 @@
 # Audio visualizer on the music island
 
-Status: draft for approval (2026-12-16). Brainstormed in chat; approach A chosen.
+Status: approved and built (2026-12-16). Brainstormed in chat; approach A chosen.
+
+**Revised after the first live look (2026-12-16):** the card's bar field is removed
+("remove that from card"), and the ear's bars follow the user's reference: nine thin
+rounded bars, mirrored so the lowest band is in the middle and the highest at both
+edges (tall in the middle, short at the edges). Where the sections below say five
+bars in the ear or describe a field behind the card, this note governs.
 
 ## Intent
 

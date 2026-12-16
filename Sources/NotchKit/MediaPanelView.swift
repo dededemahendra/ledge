@@ -78,9 +78,6 @@ struct MediaPanelView: View {
     /// it sizes the island). `toggleOutputs` flips it.
     let outputPickerOpen: Bool
     let toggleOutputs: () -> Void
-    /// The bars' levels (2026-12-16); `nil` where nothing listens, as in a
-    /// preview, so only the island's own card passes it.
-    let levels: AudioLevels?
 
     /// The row just picked, shown as current until CoreAudio confirms the
     /// route (the highlight and tick glide there at once); `nil` otherwise.
@@ -124,8 +121,7 @@ struct MediaPanelView: View {
         outputs: [OutputOption] = [],
         artworkImage: NSImage? = nil,
         outputPickerOpen: Bool = false,
-        toggleOutputs: @escaping () -> Void = {},
-        levels: AudioLevels? = nil
+        toggleOutputs: @escaping () -> Void = {}
     ) {
         self.media = media
         self.reduceMotion = reduceMotion
@@ -137,7 +133,6 @@ struct MediaPanelView: View {
         self.artworkImage = artworkImage
         self.outputPickerOpen = outputPickerOpen
         self.toggleOutputs = toggleOutputs
-        self.levels = levels
         var startRevealed = reduceMotion
         #if DEBUG
         if NotchRenderTestHook.contentColor != nil { startRevealed = true }
@@ -168,24 +163,7 @@ struct MediaPanelView: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
         .foregroundStyle(contentColor)
-        .background(alignment: .bottom) { levelField }
         .onAppear { revealed = true }
-    }
-
-    /// Bars rising from the card's bottom edge behind the controls
-    /// (2026-12-16): faint, fading out toward the top, and never in the way of
-    /// a tap. Only while the tap hears the music; when it is silent or failed
-    /// the card shows nothing, since the ear already breathes.
-    @ViewBuilder private var levelField: some View {
-        if let levels, media.isPlaying, levels.state == .listening {
-            LevelBars(
-                levels: levels, count: 20, barWidth: 9, gap: 7, height: 40,
-                color: contentColor, reduceMotion: reduceMotion, showsFallback: false, fromBottom: true
-            )
-            .opacity(0.25)
-            .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
-            .allowsHitTesting(false)
-        }
     }
 
     // MARK: - Row 1: artwork · title/artist · visualizer

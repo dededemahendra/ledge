@@ -1252,8 +1252,8 @@ public struct NotchRootView: View {
         return Group {
             if bars {
                 LevelBars(
-                    levels: controller.audioLevels, count: 5, barWidth: 2, gap: 2, height: 14,
-                    color: contentColor, reduceMotion: controller.reduceMotion, showsFallback: true
+                    levels: controller.audioLevels, count: 9, barWidth: 2, gap: 1.5, height: 16,
+                    color: contentColor, reduceMotion: controller.reduceMotion, showsFallback: true, mirrored: true
                 )
                 .transition(.blurReplace)
             } else {
@@ -1492,8 +1492,7 @@ public struct NotchRootView: View {
                 outputs: controller.outputs,
                 artworkImage: controller.mediaArtworkImage,
                 outputPickerOpen: controller.isOutputPickerOpen,
-                toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) },
-                levels: controller.audioLevels
+                toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) }
             )
             // `.leading` keeps the panel flush at the island's leading edge
             // like every other piece of island content; `maxHeight: .infinity`

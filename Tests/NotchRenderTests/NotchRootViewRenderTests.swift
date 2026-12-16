@@ -1132,7 +1132,7 @@ private func batteryExtents(level: Double) -> (drawn: CGFloat, fill: CGFloat, le
 }
 
 /// How many separate vertical runs of content colour there are among the
-/// pixel columns right of the notch: five bars two points apart read as five.
+/// pixel columns right of the notch: nine thin bars read as nine.
 @MainActor
 private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) -> [Int] {
     let hole = CGRect(
@@ -1159,7 +1159,7 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
 }
 
 @MainActor
-@Test func earRendersFiveBarsInPlaceOfTheOutputGlyphWhilePlaying() {
+@Test func earRendersNineBarsInPlaceOfTheOutputGlyphWhilePlaying() {
     let controller = makeController()
     controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
     controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
@@ -1167,13 +1167,15 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
 
     let runs = contentColumnRuns(rightOfTheNotchIn: controller)
-    #expect(runs.count == 5, "expected five bars right of the notch, found column runs \(runs)")
+    #expect(runs.count == 9, "expected nine bars right of the notch, found column runs \(runs)")
     #expect(runs.allSatisfy { $0 >= 3 }, "a bar should be about 2 pt (4 px) wide, found \(runs)")
 }
 
+/// The card shows no bars of its own (user's call, 2026-12-16): the ear carries
+/// the visualizer, and a field behind the controls was in the way.
 @MainActor
-@Test func cardBarsAddContentAndKeepTheIdealHeight() {
-    func card(listening: Bool) -> (content: Int, height: CGFloat) {
+@Test func cardDrawsNothingExtraWhileTheVisualizerListens() {
+    func content(listening: Bool) -> Int {
         let controller = makeController()
         controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
         controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 30, duration: 200))
@@ -1182,15 +1184,9 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
             controller.audioLevels.set(state: .listening)
             controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
         }
-        var content = 0
-        RenderedImage(controller).forEachPixel { _, isContent, _ in if isContent { content += 1 } }
-        let renderer = ImageRenderer(content: NotchRootView(controller: controller).detailRowForTesting)
-        renderer.scale = 2
-        renderer.proposedSize = ProposedViewSize(width: controller.parameters.width, height: nil)
-        return (content, CGFloat(renderer.cgImage?.height ?? 0) / 2)
+        var count = 0
+        RenderedImage(controller).forEachPixel { _, isContent, _ in if isContent { count += 1 } }
+        return count
     }
-    let quiet = card(listening: false)
-    let loud = card(listening: true)
-    #expect(loud.content - quiet.content > 1000, "the field should add visible pixels: \(quiet.content) -> \(loud.content)")
-    #expect(loud.height == quiet.height, "the field must not change the card's height")
+    #expect(content(listening: true) == content(listening: false))
 }

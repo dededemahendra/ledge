@@ -41,3 +41,20 @@ import Testing
     #expect(levels.state == .listening)
     #expect(levels.bands == [0.2, 0.4])
 }
+
+@Test func mirroredBarsPutTheLowestBandInTheMiddle() {
+    let heights = LevelBars.mirroredHeights([0.9, 0.6, 0.4, 0.2, 0.1], count: 9)
+    #expect(heights == [0.1, 0.2, 0.4, 0.6, 0.9, 0.6, 0.4, 0.2, 0.1])
+}
+
+@Test func mirroredBarsAreSymmetricForAnyCount() {
+    for count in 0...12 {
+        let heights = LevelBars.mirroredHeights([0.9, 0.6, 0.4, 0.2, 0.1, 0.05, 0], count: count)
+        #expect(heights.count == count)
+        #expect(heights == heights.reversed())
+    }
+}
+
+@Test func mirroredBarsOfNothingAreZeros() {
+    #expect(LevelBars.mirroredHeights([], count: 4) == [0, 0, 0, 0])
+}

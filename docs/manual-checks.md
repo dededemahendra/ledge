@@ -2012,13 +2012,14 @@ macOS asks to let Ledge hear system audio. The tap runs only while the switch
 is on, a source plays, the island shows it, the screen is unlocked and no call
 holds the island; it stays up two seconds after that stops holding. Unit-tested:
 the analyser, the smoother, the run gate, the silence check, the bar
-resampling, the ear's bars-or-glyph rule, the status line, and that the card's
-field adds pixels and not height. Live checks, which nothing here can run:
+resampling and mirroring, the ear's bars-or-glyph rule, the status line, and
+that the card draws nothing extra. Live checks, which nothing here can run:
 
 1. First switch-on shows the system prompt. After allowing, the right ear's bars
-   move with Apple Music, with Spotify, and with a YouTube video in Safari; on
-   the open card a faint field of bars rises from the bottom edge, and the
-   scrubber and buttons still take their clicks through it.
+   move with Apple Music, with Spotify, and with a YouTube video in Safari: nine
+   thin bars, tallest in the middle and shortest at the edges, the lowest
+   frequencies in the centre. The open card shows no bars (user, 2026-12-16: the
+   field behind the controls was in the way).
 2. Does macOS show a recording indicator (the orange or purple dot) while the tap
    runs? Not known until tried. If it does, say so in the Settings footer and in
    the README's permission paragraph.
@@ -2035,6 +2036,6 @@ field adds pixels and not height. Live checks, which nothing here can run:
    a moment, with no relaunch.
 7. Reduce Motion on: the bars still change height, about five times a second,
    with nothing springing; the breathing holds still.
-8. The card's height is unchanged with the field on, the output picker still
+8. The card is exactly as before with the visualizer on, the output picker still
    opens below the controls, and hovering from the card to the calendar and back
    shows no stray bars.
