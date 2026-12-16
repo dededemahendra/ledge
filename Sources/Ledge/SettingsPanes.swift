@@ -211,6 +211,15 @@ struct MediaSettings: View {
                     .asPaneHeader()
             }
             Section {
+                SettingsRow("Audio visualizer", detail: model.audioVisualizerStatus, symbol: "waveform",
+                            color: Color(nsColor: .systemPink), scene: .nowPlaying, director: director) {
+                    Toggle("Audio visualizer", isOn: playing(\.showsAudioVisualizer, .nowPlaying, settings: settings, director: director))
+                        .labelsHidden()
+                }
+            } footer: {
+                Text("Bars that move with the sound, in the island and on its card. macOS asks once to let Ledge hear system audio; Ledge never records or sends it.")
+            }
+            Section {
                 sourceRows(AppSettings.knownMusicSources, content: content)
             } header: {
                 Text("Now playing from")

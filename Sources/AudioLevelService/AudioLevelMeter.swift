@@ -17,7 +17,8 @@ public final class AudioLevelMeter {
     public var onState: (@MainActor (State) -> Void)?
     /// 30 by default; the caller drops it to 5 under Reduce Motion.
     public var updatesPerSecond: Double = 30 {
-        didSet { if timer != nil { scheduleTimer() } }
+        // `didSet` fires on every assignment, and the app assigns each tick.
+        didSet { if timer != nil, updatesPerSecond != oldValue { scheduleTimer() } }
     }
     public private(set) var state: State = .off
 

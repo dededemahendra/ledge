@@ -16,6 +16,7 @@ import GitHubService
 import AgentService
 import AgentWire
 import CallService
+import AudioLevelService
 import LedgeSettings
 import OSLog
 
@@ -186,6 +187,7 @@ final class AppModel {
         agents.onMoment = { [weak self] in self?.showAgentMoment($0) }
         commands.onMoment = { [weak self] in self?.showCommandMoment($0) }
         agents.onChange = { [weak self] in self?.publishAgentPanel() }
+        connectAudioLevels()
 
         settings.onChange = { [weak self] in self?.applySettings() }
         applySettings()
@@ -334,6 +336,59 @@ final class AppModel {
         ))
         showCaption(UpdateNotice.caption(version), for: ActivityKind.update.defaultTTL ?? NotchController.captionDuration)
         publish()
+    }
+
+    // MARK: - Audio visualizer (2026-12-16)
+
+    private let audioMeter = AudioLevelMeter()
+    /// When `AudioLevelGate` last stopped wanting the tap; `nil` while it is wanted.
+    private var audioUnwantedSince: Date?
+
+    /// The Settings line for the switch, from what the tap is doing now.
+    var audioVisualizerStatus: String {
+        AudioVisualizerStatus.text(enabled: settings.showsAudioVisualizer, state: presenter.controller.audioLevels.state)
+    }
+
+    private func connectAudioLevels() {
+        let levels = presenter.controller.audioLevels
+        audioMeter.onBands = { levels.set(bands: $0) }
+        audioMeter.onState = { levels.set(state: Self.levelState($0)) }
+    }
+
+    private static func levelState(_ state: AudioLevelMeter.State) -> AudioLevels.State {
+        switch state {
+        case .off: .off
+        case .listening: .listening
+        case .silent: .silent
+        case .unavailable: .unavailable
+        }
+    }
+
+    /// Starts or stops the tap by `AudioLevelGate`. Cheap and pure enough to
+    /// run on every 250 ms tick as well as on each change that matters, so a
+    /// lock, a call or a track change is noticed without its own hook.
+    private func reconsiderAudioLevels(now: Date = Date()) {
+        let inputs = AudioLevelGate.Inputs(
+            enabled: settings.showsAudioVisualizer,
+            playing: isPlayingNow,
+            mediaShown: presenter.controller.media != nil,
+            locked: presenter.isLocked,
+            onCall: callShown != nil
+        )
+        audioMeter.updatesPerSecond = presenter.controller.reduceMotion ? 5 : 30
+        if inputs.wantsTap {
+            audioUnwantedSince = nil
+        } else if audioUnwantedSince == nil {
+            audioUnwantedSince = now
+        }
+        // A tap that could not start is not retried every tick: it waits
+        // until the gate lets go once and wants it again.
+        if !inputs.wantsTap, audioMeter.state == .unavailable { audioMeter.stop() }
+        switch AudioLevelGate.action(inputs, running: audioMeter.isRunning, unwantedSince: audioUnwantedSince, now: now) {
+        case .start where audioMeter.state != .unavailable: audioMeter.start()
+        case .stop: audioMeter.stop()
+        default: break
+        }
     }
 
     // MARK: - Long commands (2026-10-23)
@@ -1122,6 +1177,7 @@ final class AppModel {
     /// else is a `guard` where the event lands.
     private func applySettings() {
         hud.setSuppressStockOSD(settings.showsVolumeBrightness)
+        reconsiderAudioLevels()
         // Calls (2026-10-22): off undoes any mute Ledge applied and takes the
         // pill away at once, with no ended moment.
         if settings.showsCalls {
@@ -2117,6 +2173,7 @@ final class AppModel {
                 favorite: favorites.state
             )
         )
+        reconsiderAudioLevels(now: now)
     }
 
     private func prune() {
@@ -2127,6 +2184,7 @@ final class AppModel {
         // why a missed mouse event could otherwise latch it and freeze all
         // expiry indefinitely.
         presenter.reevaluateHoverForExpiry()
+        reconsiderAudioLevels()
         let before = queue.count
         evictUnavailableServices()
         queue.prune(at: Date(), hovered: presenter.controller.isHovered)
