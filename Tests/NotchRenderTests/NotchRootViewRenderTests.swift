@@ -1209,3 +1209,21 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     }
     #expect((120...200).contains(brightest), "the bars' brightest pixel is \(brightest); grey should sit between 120 and 200")
 }
+
+/// The ear's bars stand at most 12 pt tall at full level (user, 2026-12-16:
+/// "bars too long" at 16).
+@MainActor
+@Test func earBarsStandNoTallerThanTwelvePoints() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.audioLevels.set(state: .listening)
+    controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+
+    var top = CGFloat.infinity, bottom = -CGFloat.infinity
+    let hole = NotchMetrics.canvasSize.width / 2 + testNotchRect.width / 2
+    RenderedImage(controller).forEachPixel { point, isContent, _ in
+        if isContent, point.x > hole { top = min(top, point.y); bottom = max(bottom, point.y) }
+    }
+    #expect(bottom - top <= 12.5, "the bars span \(bottom - top) pt; they should be 12 pt at most")
+}
