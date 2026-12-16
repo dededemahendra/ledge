@@ -38,6 +38,7 @@ public final class AppSettings {
         public static let agentWorking = "agentWorking"
         public static let agentFailed = "agentFailed"
         public static let showsLongCommands = "showsLongCommands"
+        public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let mediaSources = "mediaSources"
         /// Every source Settings has ever offered, so one added later
         /// (browsers, 2026-11-18) arrives on rather than silently off.
@@ -124,6 +125,10 @@ public final class AppSettings {
     /// Long terminal commands on the island (2026-10-23): off until the user
     /// switches it on, which puts Ledge's block into `~/.zshrc`.
     public var showsLongCommands: Bool { didSet { save(showsLongCommands, Key.showsLongCommands) } }
+    /// Bars that move with the sound, in the ear and behind the card
+    /// (2026-12-16): off until the user switches it on, which is when macOS
+    /// asks to let Ledge hear system audio.
+    public var showsAudioVisualizer: Bool { didSet { save(showsAudioVisualizer, Key.showsAudioVisualizer) } }
     /// Enabled music apps' bundle identifiers.
     public var mediaSources: Set<String> { didSet { save(Array(mediaSources).sorted(), Key.mediaSources) } }
     public var calendarLeadMinutes: Int { didSet { save(calendarLeadMinutes, Key.calendarLeadMinutes) } }
@@ -162,6 +167,7 @@ public final class AppSettings {
         agentWorking = defaults.object(forKey: Key.agentWorking) as? Bool ?? true
         agentFailed = defaults.object(forKey: Key.agentFailed) as? Bool ?? true
         showsLongCommands = defaults.object(forKey: Key.showsLongCommands) as? Bool ?? false
+        showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         let known = Set(Self.knownMediaSources.map(\.id))
         if let stored = defaults.object(forKey: Key.mediaSources) as? [String] {
             // A list saved before the offered key existed was offered the music apps only.

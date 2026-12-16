@@ -116,6 +116,15 @@ private func fresh() -> (AppSettings, UserDefaults) {
     #expect(!again.agentWaiting && !again.agentFinished && !again.agentWorking && !again.agentFailed)
 }
 
+/// The audio visualizer asks macOS for system audio, so it waits for the user (2026-12-16).
+@MainActor
+@Test func audioVisualizerIsOffByDefaultAndPersists() {
+    let (s, defaults) = fresh()
+    #expect(!s.showsAudioVisualizer)
+    s.showsAudioVisualizer = true
+    #expect(AppSettings(defaults: defaults).showsAudioVisualizer)
+}
+
 /// Long commands edit ~/.zshrc, so they wait for the user (2026-10-23).
 @MainActor
 @Test func longCommandsAreOffByDefault() {
