@@ -114,3 +114,28 @@ import Foundation
         #expect(abs(back.x) > 1, "a hand never folds into the body")
     }
 }
+
+// MARK: - Drifting off (2026-12-16)
+
+@Test func halfAsleepIsHalfwayBetweenAwakeAndAsleep() {
+    let awake = CreaturePose.make(isPlaying: true, bass: 1, time: 1.3, sleep: 0)
+    let asleep = CreaturePose.make(isPlaying: true, bass: 1, time: 1.3, sleep: 1)
+    let half = CreaturePose.make(isPlaying: true, bass: 1, time: 1.3, sleep: 0.5)
+    #expect(abs(half.lift - awake.lift / 2) < 1e-9, "it settles down")
+    #expect(abs(half.eyesClosed - 0.5 * (awake.eyesClosed + 1)) < 1e-6, "its eyes are half shut")
+    #expect(abs(half.mouthOpen - awake.mouthOpen / 2) < 1e-9)
+    #expect(abs(half.tilt - awake.tilt / 2) < 1e-9)
+    #expect(half.sleep == 0.5 && !half.asleep)
+    #expect(asleep.asleep && asleep.sleep == 1)
+}
+
+@Test func theEndsOfTheBlendAreTheAwakeAndAsleepPoses() {
+    #expect(CreaturePose.make(isPlaying: true, bass: 0.7, time: 2, sleep: 0) == CreaturePose.make(isPlaying: true, bass: 0.7, time: 2))
+    #expect(CreaturePose.make(isPlaying: true, bass: 0.7, time: 2, sleep: 1) == CreaturePose.make(isPlaying: false, bass: 0.7, time: 2))
+}
+
+@Test func sleepOutsideZeroToOneIsClamped() {
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: 7) == CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: 1))
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: -3) == CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: 0))
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: .nan) == CreaturePose.make(isPlaying: true, bass: nil, time: 2, sleep: 0))
+}

@@ -14,6 +14,22 @@ struct CreatureView: View {
 
     static let size = CGSize(width: 26, height: 20)
 
+    // Spelled-out `State`, like every other in this module (no macro plugin).
+    private var _transition: State<SleepTransition>
+    private var transition: SleepTransition {
+        get { _transition.wrappedValue }
+        nonmutating set { _transition.wrappedValue = newValue }
+    }
+
+    init(levels: AudioLevels, isPlaying: Bool, color: Color, reduceMotion: Bool) {
+        self.levels = levels
+        self.isPlaying = isPlaying
+        self.color = color
+        self.reduceMotion = reduceMotion
+        let end: CGFloat = isPlaying ? 0 : 1
+        _transition = State(initialValue: SleepTransition(from: end, target: end, start: .distantPast))
+    }
+
     var body: some View {
         // Read here, not inside the timeline, so a new level redraws this view.
         // The beat, not the raw level: a level that stays high would hold it in the air.
@@ -21,11 +37,19 @@ struct CreatureView: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let pose = reduceMotion
                 ? CreaturePose.still(isPlaying: isPlaying)
-                : CreaturePose.make(isPlaying: isPlaying, bass: bass, time: context.date.timeIntervalSinceReferenceDate)
+                : CreaturePose.make(
+                    isPlaying: isPlaying, bass: bass, time: context.date.timeIntervalSinceReferenceDate,
+                    sleep: transition.value(at: context.date)
+                )
             Canvas { canvas, size in draw(pose, in: &canvas, size: size) }
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .accessibilityHidden(true)
+        // Drifting off or waking takes a moment, and turning round halfway
+        // starts from wherever it has got to.
+        .onChange(of: isPlaying) { _, playing in
+            transition = transition.retargeted(to: playing ? 0 : 1, at: Date())
+        }
     }
 
     func draw(_ pose: CreaturePose, in canvas: inout GraphicsContext, size: CGSize) {
@@ -82,24 +106,33 @@ struct CreatureView: View {
                 Path(ellipseIn: CGRect(x: centre + side * 5 - 1.2, y: eyeY + 2.6, width: 2.4, height: 1.6)),
                 with: .color(Color(red: 1, green: 0.55, blue: 0.65).opacity(0.8))
             )
-            if pose.eyesClosed >= 0.5 {
+            // Eyes squint as they close and turn into a happy curve at the end, so
+            // a drowsy cat is half-shut for a moment instead of switching.
+            let shut = CGFloat(pose.eyesClosed)
+            let curveAmount = min(max((shut - 0.5) / 0.5, 0), 1)
+            if curveAmount > 0 {
                 var curve = Path()
                 curve.move(to: CGPoint(x: x - 1.2, y: eyeY + 0.4))
                 curve.addQuadCurve(to: CGPoint(x: x + 1.2, y: eyeY + 0.4), control: CGPoint(x: x, y: eyeY + 1.8))
-                canvas.stroke(curve, with: .color(.black), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-            } else {
-                canvas.fill(Path(ellipseIn: CGRect(x: x - 1.2, y: eyeY - 1.4, width: 2.4, height: 3)), with: .color(.black))
+                canvas.stroke(curve, with: .color(.black.opacity(curveAmount)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            }
+            if curveAmount < 1 {
+                let height = max(0.5, 3 * (1 - shut * 0.85))
+                canvas.fill(
+                    Path(ellipseIn: CGRect(x: x - 1.2, y: eyeY + 0.1 - height / 2, width: 2.4, height: height)),
+                    with: .color(.black.opacity(1 - curveAmount))
+                )
             }
         }
 
         // A small smile that gives way to a round open mouth as the beat hits,
         // blended so neither pops.
-        if !pose.asleep {
+        if pose.sleep < 0.99 {
             let mouthY = eyeY + 3.2
             var smile = Path()
             smile.move(to: CGPoint(x: centre - 1.2, y: mouthY))
             smile.addQuadCurve(to: CGPoint(x: centre + 1.2, y: mouthY), control: CGPoint(x: centre, y: mouthY + 1.4))
-            canvas.stroke(smile, with: .color(.black.opacity(0.7 * (1 - pose.mouthOpen))), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+            canvas.stroke(smile, with: .color(.black.opacity(0.7 * (1 - pose.mouthOpen) * (1 - pose.sleep))), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
             if pose.mouthOpen > 0.02 {
                 let open = 0.6 + 2.4 * pose.mouthOpen
                 canvas.fill(
@@ -109,10 +142,12 @@ struct CreatureView: View {
             }
         }
 
-        if pose.asleep {
+        // The "z" floats up and fades in as it drifts off.
+        let zFade = min(max((pose.sleep - 0.6) / 0.4, 0), 1)
+        if zFade > 0 {
             canvas.draw(
-                Text("z").font(.system(size: 7, weight: .bold, design: .rounded)).foregroundStyle(color.opacity(0.6)),
-                at: CGPoint(x: centre + 9, y: 2.5)
+                Text("z").font(.system(size: 7, weight: .bold, design: .rounded)).foregroundStyle(color.opacity(0.6 * zFade)),
+                at: CGPoint(x: centre + 9, y: 2.5 + (1 - zFade) * 2)
             )
         }
     }

@@ -33,11 +33,45 @@ struct CreaturePose: Equatable {
     static let twitchEvery = 5.7
     static let twitchLasts = 0.2
 
-    static func make(isPlaying: Bool, bass: Float?, time: Double) -> CreaturePose {
-        guard isPlaying else {
-            let breath = sin(time * 2 * .pi / 3.5)
-            return CreaturePose(squash: 1 + 0.03 * CGFloat(breath), lift: 0, eyesClosed: 1, asleep: true)
-        }
+    /// How sleepy it is, 0 awake to 1 asleep; in between it is drifting off or
+    /// waking. `asleep` is true only at 1.
+    var sleep: CGFloat = 0
+
+    /// `sleep` blends the awake and asleep poses: nil means the end that
+    /// `isPlaying` says (0 playing, 1 paused), a number in 0...1 a moment on the
+    /// way between, so the view can ease from one to the other.
+    static func make(isPlaying: Bool, bass: Float?, time: Double, sleep: CGFloat? = nil) -> CreaturePose {
+        let raw = sleep ?? (isPlaying ? 0 : 1)
+        let amount: CGFloat = raw.isFinite ? min(max(raw, 0), 1) : 0
+        if amount >= 1 { return asleepPose(time: time) }
+        let awake = awakePose(bass: bass, time: time)
+        if amount <= 0 { return awake }
+        // Between: everything lively fades out and the eyes close together.
+        let rest = 1 - amount
+        let asleep = asleepPose(time: time)
+        var pose = CreaturePose(
+            squash: awake.squash + (asleep.squash - awake.squash) * amount,
+            lift: awake.lift * rest,
+            eyesClosed: awake.eyesClosed + (1 - awake.eyesClosed) * Float(amount),
+            asleep: false
+        )
+        pose.lookX = awake.lookX * rest
+        pose.earTwitch = awake.earTwitch * rest
+        pose.handWave = awake.handWave * rest
+        pose.mouthOpen = awake.mouthOpen * rest
+        pose.tilt = awake.tilt * rest
+        pose.sleep = amount
+        return pose
+    }
+
+    private static func asleepPose(time: Double) -> CreaturePose {
+        let breath = sin(time * 2 * .pi / 3.5)
+        var pose = CreaturePose(squash: 1 + 0.03 * CGFloat(breath), lift: 0, eyesClosed: 1, asleep: true)
+        pose.sleep = 1
+        return pose
+    }
+
+    private static func awakePose(bass: Float?, time: Double) -> CreaturePose {
         let blink: Float = time.truncatingRemainder(dividingBy: blinkEvery) < blinkLasts ? 1 : 0
         let twitchPhase = time.truncatingRemainder(dividingBy: twitchEvery)
         let twitch = twitchPhase < twitchLasts ? CGFloat(sin(twitchPhase / twitchLasts * .pi)) : 0
@@ -62,11 +96,14 @@ struct CreaturePose: Equatable {
         return pose
     }
 
+
     /// The pose under Reduce Motion: no bounce, no breathing, no blinking, no
     /// glancing. Awake with open eyes while music plays, asleep with shut ones
     /// when it does not.
     static func still(isPlaying: Bool) -> CreaturePose {
-        CreaturePose(squash: 1, lift: 0, eyesClosed: isPlaying ? 0 : 1, asleep: !isPlaying)
+        var pose = CreaturePose(squash: 1, lift: 0, eyesClosed: isPlaying ? 0 : 1, asleep: !isPlaying)
+        pose.sleep = isPlaying ? 0 : 1
+        return pose
     }
 }
 
