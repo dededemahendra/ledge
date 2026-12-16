@@ -1190,3 +1190,22 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     }
     #expect(content(listening: true) == content(listening: false))
 }
+
+/// The ear's bars are grey, not the full content colour (user's call,
+/// 2026-12-16): with the content colour as solid red in these tests, grey shows
+/// as a red channel well under full.
+@MainActor
+@Test func earBarsAreGreyNotFullBrightness() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.audioLevels.set(state: .listening)
+    controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+
+    var brightest: UInt8 = 0
+    let hole = NotchMetrics.canvasSize.width / 2 + testNotchRect.width / 2
+    RenderedImage(controller).forEachBrightness { point, red in
+        if point.x > hole { brightest = max(brightest, red) }
+    }
+    #expect((120...200).contains(brightest), "the bars' brightest pixel is \(brightest); grey should sit between 120 and 200")
+}
