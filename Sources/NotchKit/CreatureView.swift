@@ -16,8 +16,8 @@ struct CreatureView: View {
 
     var body: some View {
         // Read here, not inside the timeline, so a new level redraws this view.
-        let bands = levels.bands
-        let bass: Float? = levels.state == .listening && !bands.isEmpty ? max(bands[0], bands.count > 1 ? bands[1] : 0) : nil
+        // The beat, not the raw level: a level that stays high would hold it in the air.
+        let bass: Float? = levels.state == .listening ? levels.beat : nil
         TimelineView(.animation(paused: reduceMotion)) { context in
             let pose = reduceMotion
                 ? CreaturePose.still(isPlaying: isPlaying)
@@ -88,17 +88,20 @@ struct CreatureView: View {
             }
         }
 
-        // A small smile, or a round open mouth when the bass is strong.
+        // A small smile that gives way to a round open mouth as the beat hits,
+        // blended so neither pops.
         if !pose.asleep {
             let mouthY = eyeY + 3.2
-            if pose.mouthOpen > 0.05 {
-                let open = 1 + 2 * pose.mouthOpen
-                canvas.fill(Path(ellipseIn: CGRect(x: centre - 1.1, y: mouthY - 0.4, width: 2.2, height: open)), with: .color(.black))
-            } else {
-                var smile = Path()
-                smile.move(to: CGPoint(x: centre - 1.2, y: mouthY))
-                smile.addQuadCurve(to: CGPoint(x: centre + 1.2, y: mouthY), control: CGPoint(x: centre, y: mouthY + 1.4))
-                canvas.stroke(smile, with: .color(.black.opacity(0.7)), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+            var smile = Path()
+            smile.move(to: CGPoint(x: centre - 1.2, y: mouthY))
+            smile.addQuadCurve(to: CGPoint(x: centre + 1.2, y: mouthY), control: CGPoint(x: centre, y: mouthY + 1.4))
+            canvas.stroke(smile, with: .color(.black.opacity(0.7 * (1 - pose.mouthOpen))), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+            if pose.mouthOpen > 0.02 {
+                let open = 0.6 + 2.4 * pose.mouthOpen
+                canvas.fill(
+                    Path(ellipseIn: CGRect(x: centre - 1.1, y: mouthY - 0.4, width: 2.2, height: open)),
+                    with: .color(.black.opacity(min(1, pose.mouthOpen * 3)))
+                )
             }
         }
 

@@ -1,8 +1,8 @@
 import Foundation
 
 /// How the little creature in the ear holds itself at one instant (2026-12-16),
-/// worked out from whether music plays, the bass if the audio visualizer is
-/// listening, and the time. Pure, so its behaviour is tested without drawing.
+/// worked out from whether music plays, the beat (`bass`, 0...1) if the audio
+/// visualizer is listening, and the time. Pure, so its behaviour is tested without drawing.
 ///
 /// Playing: it stretches and lifts with the bass, or bobs gently on its own
 /// when nothing is listening; it blinks, glances side to side, twitches an ear,
@@ -47,9 +47,10 @@ struct CreaturePose: Equatable {
         if let bass {
             let level = bass.isFinite ? CGFloat(min(max(bass, 0), 1)) : 0
             pose = CreaturePose(squash: 1 + 0.15 * level, lift: 3 * level, eyesClosed: blink, asleep: false)
-            pose.tailWag = CGFloat(sin(time * 2 * .pi / (1.1 - 0.6 * Double(level)))) * (0.6 + 0.4 * level)
+            // A fixed period: changing it with the level would make the phase jump.
+            pose.tailWag = CGFloat(sin(time * 2 * .pi / 0.8)) * (0.6 + 0.4 * level)
             pose.mouthOpen = min(max((level - 0.55) / 0.45, 0), 1)
-            pose.tilt = 6 * CGFloat(sin(time * 2 * .pi / 0.9))
+            pose.tilt = (2 + 4 * level) * CGFloat(sin(time * 2 * .pi / 0.9))
         } else {
             let bob = sin(time * 2 * .pi / 0.9)
             pose = CreaturePose(squash: 1 + 0.06 * CGFloat(bob), lift: 0.75 + 0.75 * CGFloat(bob), eyesClosed: blink, asleep: false)

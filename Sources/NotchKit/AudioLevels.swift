@@ -25,8 +25,34 @@ public final class AudioLevels {
 
     public init() {}
 
-    public func set(bands: [Float]) { self.bands = bands }
-    public func set(state: State) { self.state = state }
+    /// 0...1, jumps when the bass hits and dies away fast; 0 unless listening.
+    /// What the creature hops to (2026-12-16).
+    public private(set) var beat: Float = 0
+    @ObservationIgnored private var follower = BeatFollower()
+    @ObservationIgnored private var lastBandsAt: Date?
+
+    public func set(bands: [Float], at now: Date = Date()) {
+        self.bands = bands
+        guard state == .listening, let low = bands.first else {
+            resetBeat()
+            return
+        }
+        let bass = max(low, bands.count > 1 ? bands[1] : 0)
+        let dt = lastBandsAt.map { min(max(now.timeIntervalSince($0), 0), 0.2) } ?? 1.0 / 30
+        lastBandsAt = now
+        beat = follower.step(level: bass, dt: dt)
+    }
+
+    public func set(state: State) {
+        self.state = state
+        if state != .listening { resetBeat() }
+    }
+
+    private func resetBeat() {
+        follower = BeatFollower()
+        lastBandsAt = nil
+        beat = 0
+    }
 
     /// `bands` stretched or squeezed to `count` bars by linear interpolation,
     /// so the first and last bars keep the first and last bands. Nothing to
