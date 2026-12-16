@@ -198,25 +198,18 @@ struct SettingsView: View {
                 List(selection: Binding<SettingsSection?>(
                     get: { selection.section }, set: { if let section = $0 { selection.section = section } }
                 )) {
-                    let blocks = SettingsSearch.grouped(visibleSections, group: \.group)
-                    ForEach(blocks.indices, id: \.self) { index in
-                        // A gap between blocks, as System Settings leaves: a row
-                        // that is only space and cannot be picked.
-                        if index > 0 {
-                            Color.clear
-                                .frame(height: 10)
-                                .listRowSeparator(.hidden)
-                                .selectionDisabled()
-                                .accessibilityHidden(true)
-                        }
-                        ForEach(blocks[index]) { section in
-                            Label {
-                                Text(section.title)
-                            } icon: {
-                                SettingsTile(symbol: section.symbol, color: section.tile, size: 24, style: .dark, glyph: section.glyph)
+                    // Blocks are sections, so the sidebar leaves its own gap between them.
+                    ForEach(SettingsSearch.grouped(visibleSections, group: \.group), id: \.first?.id) { block in
+                        Section {
+                            ForEach(block) { section in
+                                Label {
+                                    Text(section.title)
+                                } icon: {
+                                    SettingsTile(symbol: section.symbol, color: section.tile, size: 24, style: .dark, glyph: section.glyph)
+                                }
+                                .badge(badge(for: section, issues: issueCount))
+                                .tag(section)
                             }
-                            .badge(badge(for: section, issues: issueCount))
-                            .tag(section)
                         }
                     }
                 }

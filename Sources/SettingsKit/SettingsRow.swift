@@ -38,8 +38,13 @@ public struct SettingsTile: View {
                     .fill(LinearGradient(colors: [Color(white: 0.17), Color(white: 0.06)], startPoint: .top, endPoint: .bottom))
                 RoundedRectangle(cornerRadius: size / 4, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                // Every symbol is fitted into the same box, so a gear, a hand and
+                // an asterisk read as one size and weight.
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.54, weight: .medium))
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.medium)
+                    .frame(width: size * 0.56, height: size * 0.56)
                     .foregroundStyle(glyph ?? color)
             }
         }
