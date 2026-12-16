@@ -41,7 +41,8 @@ struct CreatureView: View {
                     isPlaying: isPlaying, bass: bass, time: context.date.timeIntervalSinceReferenceDate,
                     sleep: transition.value(at: context.date)
                 )
-            Canvas { canvas, size in draw(pose, in: &canvas, size: size) }
+            let snoreTime: Double? = reduceMotion ? nil : context.date.timeIntervalSinceReferenceDate
+            Canvas { canvas, size in draw(pose, in: &canvas, size: size, snoreTime: snoreTime) }
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .accessibilityHidden(true)
@@ -52,7 +53,8 @@ struct CreatureView: View {
         }
     }
 
-    func draw(_ pose: CreaturePose, in canvas: inout GraphicsContext, size: CGSize) {
+    /// `snoreTime` drives the floating "z"s; `nil` (Reduce Motion) draws one that holds still.
+    func draw(_ pose: CreaturePose, in canvas: inout GraphicsContext, size: CGSize, snoreTime: Double? = nil) {
         let bodyWidth: CGFloat = 16
         let bodyHeight = 11 * pose.squash
         let bottom = size.height - pose.lift
@@ -142,12 +144,12 @@ struct CreatureView: View {
             }
         }
 
-        // The "z" floats up and fades in as it drifts off.
-        let zFade = min(max((pose.sleep - 0.6) / 0.4, 0), 1)
-        if zFade > 0 {
+        // "z z z": a stream of marks floating up from the ear while it sleeps.
+        let marks = snoreTime.map { CreatureSnore.marks(time: $0, sleep: pose.sleep) } ?? CreatureSnore.stillMarks(sleep: pose.sleep)
+        for mark in marks where mark.opacity > 0.01 {
             canvas.draw(
-                Text("z").font(.system(size: 7, weight: .bold, design: .rounded)).foregroundStyle(color.opacity(0.6 * zFade)),
-                at: CGPoint(x: centre + 9, y: 2.5 + (1 - zFade) * 2)
+                Text("z").font(.system(size: mark.size, weight: .bold, design: .rounded)).foregroundStyle(color.opacity(mark.opacity)),
+                at: CGPoint(x: centre + mark.x, y: mark.y)
             )
         }
     }
