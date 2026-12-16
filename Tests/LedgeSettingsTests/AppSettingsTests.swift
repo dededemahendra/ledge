@@ -165,3 +165,12 @@ private func fresh() -> (AppSettings, UserDefaults) {
     }
     #expect(AppSettings.knownBrowserSources.contains { $0.id == "company.thebrowser.dia" })
 }
+
+/// The creature in the right ear is a choice, not a default (2026-12-16).
+@MainActor
+@Test func creatureIsOffByDefaultAndPersists() {
+    let (s, defaults) = fresh()
+    #expect(!s.showsCreature)
+    s.showsCreature = true
+    #expect(AppSettings(defaults: defaults).showsCreature)
+}
