@@ -2002,3 +2002,39 @@ one session working: hover the island, the card is only as tall as its hero, wit
 a second and third session make it grow, springing the way the output list does; a hero with three
 rows and "n more" is no taller than the music card; hovering from the music card to the agents card
 and back animates the height both ways.
+
+
+# Audio visualizer (2026-12-16)
+
+Settings › Media › Audio visualizer, off until switched on. Switching it on
+while music plays starts a Core Audio tap of the system's output, which is when
+macOS asks to let Ledge hear system audio. The tap runs only while the switch
+is on, a source plays, the island shows it, the screen is unlocked and no call
+holds the island; it stays up two seconds after that stops holding. Unit-tested:
+the analyser, the smoother, the run gate, the silence check, the bar
+resampling, the ear's bars-or-glyph rule, the status line, and that the card's
+field adds pixels and not height. Live checks, which nothing here can run:
+
+1. First switch-on shows the system prompt. After allowing, the right ear's bars
+   move with Apple Music, with Spotify, and with a YouTube video in Safari; on
+   the open card a faint field of bars rises from the bottom edge, and the
+   scrubber and buttons still take their clicks through it.
+2. Does macOS show a recording indicator (the orange or purple dot) while the tap
+   runs? Not known until tried. If it does, say so in the Settings footer and in
+   the README's permission paragraph.
+3. Pause: the bars fall and the dim output glyph returns. Resume: the bars come
+   back. A track change does not blink or restart them.
+4. Switching the setting off stops everything at once: no bars, and the Ledge
+   process idle in Activity Monitor. Quitting music or closing the card does the
+   same within about two seconds. A call, or the lock screen, stops it too.
+5. Decline the prompt (or remove the grant in System Settings › Privacy &
+   Security › Screen & System Audio Recording): after about three seconds the
+   ear's bars settle into a slow low breathing, the card shows no field, and the
+   Settings line says it is hearing silence and where to allow it.
+6. Connect AirPods (or change the output) mid-song: the bars keep moving after
+   a moment, with no relaunch.
+7. Reduce Motion on: the bars still change height, about five times a second,
+   with nothing springing; the breathing holds still.
+8. The card's height is unchanged with the field on, the output picker still
+   opens below the controls, and hovering from the card to the calendar and back
+   shows no stray bars.
