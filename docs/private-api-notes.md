@@ -367,3 +367,17 @@ was locked (seen by the user on the Mac mini), and its own tracking area got
 pointer enter, exit and a click there. `screencapture` cannot capture the lock
 screen ("could not create image from rect"). In the app: `SkyLightSpace`,
 `2026-10-21-lock-screen-island-design.md`.
+
+## The Mac's own Live Activities (2026-12-16, macOS 27.3)
+
+macOS 27.3 draws activities of its own in the same menu bar pills. Seen once: id
+`live-activity-pill-com.apple.accessibility.AXVisualSupportAgent`, "System & App
+Protection Override", shown while apps use the keyboard and mouse (the card lists
+them, Ledge among them). Unlike a phone activity's pill it is readable through
+Accessibility: an `AXImage` ("… in use") in the leading slot, an `AXStaticText`
+("2 apps") in the trailing one, and an `AXLiveActivity` subrole. It came and went
+within a moment of the app launching. `PillLocator` now accepts only the phone's
+pill (`…chrono.WidgetRenderer-Activities`), so the Mac's are never pressed, read
+or shown as a phone activity. Not yet checked: whether a phone activity's pill is
+readable the same way on 27.3 (needs one running; dump with `ledge://probe/menubar`
+in a debug build).

@@ -32,11 +32,16 @@ extension PillLocation: Equatable {
 public enum PillLocator {
     public nonisolated static let host = "com.apple.MenuBarAgent"
     public nonisolated static let identifierPrefix = "live-activity-pill-"
+    /// The one pill an iPhone's activity is drawn in. macOS 27.3 draws activities
+    /// of its own in pills with the same prefix (the "System & App Protection
+    /// Override" one, `…accessibility.AXVisualSupportAgent`, 2026-12-16): those
+    /// are the Mac's, and must not be pressed, read or shown as a phone's.
+    public nonisolated static let phoneActivityIdentifier = identifierPrefix + "com.apple.chrono.WidgetRenderer-Activities"
 
     public static var isTrusted: Bool { AXIsProcessTrusted() }
 
     public static func isPill(identifier: String?) -> Bool {
-        identifier?.hasPrefix(identifierPrefix) ?? false
+        identifier == phoneActivityIdentifier
     }
 
     /// The pill, or `nil` when no Live Activity is showing (or the host is
