@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 @testable import NotchKit
 
 @Test func pausedMeansAsleepAndBreathingSlowly() {
@@ -55,11 +56,11 @@ import Testing
     #expect((looks.max() ?? 0) - (looks.min() ?? 0) > 0.8, "it should glance both ways")
 }
 
-@Test func theTailWagsBothWaysAndStaysInRange() {
+@Test func theHandsWaveBothWaysAndStayInRange() {
     for bass in [nil, 0.2, 1.0] as [Float?] {
-        let wags = stride(from: 0.0, through: 6.0, by: 0.05).map { CreaturePose.make(isPlaying: true, bass: bass, time: $0).tailWag }
+        let wags = stride(from: 0.0, through: 6.0, by: 0.05).map { CreaturePose.make(isPlaying: true, bass: bass, time: $0).handWave }
         #expect(wags.allSatisfy { (-1...1).contains($0) })
-        #expect((wags.min() ?? 0) < -0.3 && (wags.max() ?? 0) > 0.3, "the tail should swing both ways at bass \(String(describing: bass))")
+        #expect((wags.min() ?? 0) < -0.3 && (wags.max() ?? 0) > 0.3, "the hands should swing both ways at bass \(String(describing: bass))")
     }
 }
 
@@ -86,8 +87,30 @@ import Testing
 @Test func asleepEverythingElseIsStill() {
     for time in stride(from: 0.0, through: 8.0, by: 0.5) {
         let pose = CreaturePose.make(isPlaying: false, bass: 1, time: time)
-        #expect(pose.lookX == 0 && pose.earTwitch == 0 && pose.tailWag == 0 && pose.mouthOpen == 0 && pose.tilt == 0)
+        #expect(pose.lookX == 0 && pose.earTwitch == 0 && pose.handWave == 0 && pose.mouthOpen == 0 && pose.tilt == 0)
     }
     let still = CreaturePose.still(isPlaying: true)
-    #expect(still.lookX == 0 && still.earTwitch == 0 && still.tailWag == 0 && still.mouthOpen == 0 && still.tilt == 0)
+    #expect(still.lookX == 0 && still.earTwitch == 0 && still.handWave == 0 && still.mouthOpen == 0 && still.tilt == 0)
+}
+
+// MARK: - Two hands (2026-12-16)
+
+@Test func theLeftHandMirrorsTheRightAcrossTheBody() {
+    for wave in stride(from: -1.0, through: 1.0, by: 0.25) {
+        let right = CreatureHand.tipOffset(side: 1, wave: CGFloat(wave))
+        let left = CreatureHand.tipOffset(side: -1, wave: CGFloat(wave))
+        #expect(left.x == -right.x)
+        #expect(left.y == right.y)
+    }
+}
+
+@Test func aHandReachesUpAndOutAndSwingsFurtherOutWhenWavedOut() {
+    for side in [-1.0, 1.0] {
+        let calm = CreatureHand.tipOffset(side: CGFloat(side), wave: 0)
+        let out = CreatureHand.tipOffset(side: CGFloat(side), wave: 1)
+        let back = CreatureHand.tipOffset(side: CGFloat(side), wave: -1)
+        #expect(calm.y <= -5.9, "the hand reaches up")
+        #expect(abs(out.x) > abs(calm.x) && abs(calm.x) > abs(back.x), "side \(side): waving out reaches further out")
+        #expect(abs(back.x) > 1, "a hand never folds into the body")
+    }
 }

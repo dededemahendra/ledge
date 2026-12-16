@@ -22,7 +22,7 @@ struct CreaturePose: Equatable {
     /// 0 to 1, a quick flick of the right ear.
     var earTwitch: CGFloat = 0
     /// -1 to 1, the tail's swing.
-    var tailWag: CGFloat = 0
+    var handWave: CGFloat = 0
     /// 0 closed to 1 wide open.
     var mouthOpen: CGFloat = 0
     /// Degrees the whole body leans, about its feet.
@@ -48,13 +48,13 @@ struct CreaturePose: Equatable {
             let level = bass.isFinite ? CGFloat(min(max(bass, 0), 1)) : 0
             pose = CreaturePose(squash: 1 + 0.15 * level, lift: 3 * level, eyesClosed: blink, asleep: false)
             // A fixed period: changing it with the level would make the phase jump.
-            pose.tailWag = CGFloat(sin(time * 2 * .pi / 0.8)) * (0.6 + 0.4 * level)
+            pose.handWave = CGFloat(sin(time * 2 * .pi / 0.8)) * (0.6 + 0.4 * level)
             pose.mouthOpen = min(max((level - 0.55) / 0.45, 0), 1)
             pose.tilt = (2 + 4 * level) * CGFloat(sin(time * 2 * .pi / 0.9))
         } else {
             let bob = sin(time * 2 * .pi / 0.9)
             pose = CreaturePose(squash: 1 + 0.06 * CGFloat(bob), lift: 0.75 + 0.75 * CGFloat(bob), eyesClosed: blink, asleep: false)
-            pose.tailWag = 0.6 * CGFloat(sin(time * 2 * .pi / 1.1))
+            pose.handWave = 0.6 * CGFloat(sin(time * 2 * .pi / 1.1))
             pose.tilt = 4 * CGFloat(sin(time * 2 * .pi / 1.8))
         }
         pose.lookX = look
@@ -67,5 +67,16 @@ struct CreaturePose: Equatable {
     /// when it does not.
     static func still(isPlaying: Bool) -> CreaturePose {
         CreaturePose(squash: 1, lift: 0, eyesClosed: isPlaying ? 0 : 1, asleep: !isPlaying)
+    }
+}
+
+/// The geometry of the creature's two little hands (2026-12-16).
+enum CreatureHand {
+    /// Where a hand's tip sits relative to where it grows from the body: up
+    /// and out, further out when waved out (`wave` +1) and closer in when waved
+    /// back (-1), never folding into the body. `side` is -1 for the left hand
+    /// and 1 for the right, so one hand mirrors the other.
+    static func tipOffset(side: CGFloat, wave: CGFloat) -> CGPoint {
+        CGPoint(x: side * (3.5 + wave * 1.5), y: -6 - abs(wave) * 0.8)
     }
 }

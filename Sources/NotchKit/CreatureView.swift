@@ -12,7 +12,7 @@ struct CreatureView: View {
     let color: Color
     let reduceMotion: Bool
 
-    static let size = CGSize(width: 24, height: 20)
+    static let size = CGSize(width: 26, height: 20)
 
     var body: some View {
         // Read here, not inside the timeline, so a new level redraws this view.
@@ -33,8 +33,8 @@ struct CreatureView: View {
         let bodyHeight = 11 * pose.squash
         let bottom = size.height - pose.lift
         let top = bottom - bodyHeight
-        // The body sits left of centre, leaving room on the right for the tail.
-        let left: CGFloat = 2
+        // Centred, with room each side for a hand.
+        let left = (size.width - bodyWidth) / 2
         let centre = left + bodyWidth / 2
         let fill = color.opacity(0.85)
 
@@ -43,17 +43,21 @@ struct CreatureView: View {
         canvas.rotate(by: .degrees(Double(pose.tilt)))
         canvas.translateBy(x: -centre, y: -bottom)
 
-        // The tail swings from the lower right, behind the body.
-        var tail = Path()
-        let root = CGPoint(x: left + bodyWidth - 1.5, y: bottom - 2.5)
-        tail.move(to: root)
-        tail.addQuadCurve(
-            to: CGPoint(x: root.x + 3.5 + pose.tailWag * 1.5, y: root.y - 6 - abs(pose.tailWag) * 0.8),
-            control: CGPoint(x: root.x + 4.5, y: root.y - 1)
-        )
-        let tailShape = tail.strokedPath(StrokeStyle(lineWidth: 2.2, lineCap: .round))
+        // Two little hands wave from the lower sides, one out while the other
+        // is back, so the cat looks like it is cheering the music on.
+        var hands = Path()
+        for side: CGFloat in [-1, 1] {
+            let root = CGPoint(x: centre + side * (bodyWidth / 2 - 1.5), y: bottom - 2.5)
+            let tip = CGPoint(
+                x: root.x + CreatureHand.tipOffset(side: side, wave: side * pose.handWave).x,
+                y: root.y + CreatureHand.tipOffset(side: side, wave: side * pose.handWave).y
+            )
+            hands.move(to: root)
+            hands.addQuadCurve(to: tip, control: CGPoint(x: root.x + side * 4.5, y: root.y - 1))
+        }
+        let handsShape = hands.strokedPath(StrokeStyle(lineWidth: 2.2, lineCap: .round))
 
-        // Body, ears and tail are one unioned path, filled once: translucent
+        // Body, ears and hands are one unioned path, filled once: translucent
         // fills laid over each other would show a lighter band where they overlap.
         var shape = Path(roundedRect: CGRect(x: left, y: top, width: bodyWidth, height: bodyHeight), cornerRadius: bodyHeight / 2.2)
         for side: CGFloat in [-1, 1] {
@@ -67,7 +71,7 @@ struct CreatureView: View {
             ear.closeSubpath()
             shape = shape.union(ear)
         }
-        shape = shape.union(tailShape)
+        shape = shape.union(handsShape)
         canvas.fill(shape, with: .color(fill))
 
         // Blush, then eyes (shut ones are a short happy curve).
