@@ -14,6 +14,15 @@ enum AgentColors {
 /// claude logo"), and the count of sessions it stands for when more than
 /// one, at its bottom trailing corner.
 struct AgentGlyph: View {
+    /// What a running agent draws (2026-12-16): the mark, or a spinning ring
+    /// when the user picked one. Only the working item spins: waiting and
+    /// finished moments keep the mark, which is what tells them apart.
+    enum Visual: Equatable { case logo, spinner }
+
+    static func visual(forActivity id: String, spinner: Bool) -> Visual {
+        spinner && id == NotchController.agentRunActivityID ? .spinner : .logo
+    }
+
     let color: Color
     let count: Int?
     /// 13 pt in the ears; the round tab draws it a touch larger (2026-10-23).

@@ -2039,3 +2039,14 @@ that the card draws nothing extra. Live checks, which nothing here can run:
 8. The card is exactly as before with the visualizer on, the output picker still
    opens below the controls, and hovering from the card to the calendar and back
    shows no stray bars.
+
+## How a running agent shows (2026-12-16)
+
+1. Settings › Agents › Working looks like › Spinner, then start a Claude Code
+   session working: the island's ear shows an orange ring turning (and the
+   session count inside it when more than one), in place of Claude's mark. The
+   round tab shows the same ring.
+2. Switch back to Logo: the mark returns. A session waiting for you, or one that
+   just finished, shows the mark either way.
+3. The preview strip at the top of the pane follows the pick at once.
+4. Reduce Motion on: the ring holds still.

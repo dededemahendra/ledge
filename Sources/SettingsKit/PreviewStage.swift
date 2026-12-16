@@ -35,9 +35,12 @@ public enum PreviewStage {
         /// Calendar › Remind me before an event: the meeting and reminder
         /// blips show this many minutes.
         public var leadMinutes: Int
+        /// Agents › Running: a spinning ring in place of Claude's mark.
+        public var agentRunsAsSpinner: Bool
 
-        public init(leadMinutes: Int = 5) {
+        public init(leadMinutes: Int = 5, agentRunsAsSpinner: Bool = false) {
             self.leadMinutes = leadMinutes
+            self.agentRunsAsSpinner = agentRunsAsSpinner
         }
     }
 
@@ -56,6 +59,7 @@ public enum PreviewStage {
     public static func apply(_ scene: PreviewScene, content: PreviewContent, to c: NotchController,
                              options: Options = Options()) -> PreviewCaption {
         reset(c)
+        c.agentRunsAsSpinner = options.agentRunsAsSpinner
         switch scene {
         case .volume:
             show(c, hud: .volume(level: content.volume ?? PreviewSample.volume, muted: false))

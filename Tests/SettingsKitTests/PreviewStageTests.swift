@@ -184,3 +184,14 @@ private func island() -> NotchController {
     #expect(c.activities.first?.compactText == "1:20")
     #expect(c.captionText == "make test · 1m 20s")
 }
+
+/// The Agents pane's picker changes how a running agent shows, and the strip
+/// shows the pick (2026-12-16).
+@MainActor
+@Test func theWorkingSceneFollowsTheRunningStyleOption() {
+    let c = island()
+    _ = PreviewStage.apply(.agentWorking, content: PreviewContent(), to: c, options: .init(agentRunsAsSpinner: true))
+    #expect(c.agentRunsAsSpinner)
+    _ = PreviewStage.apply(.agentWorking, content: PreviewContent(), to: c)
+    #expect(!c.agentRunsAsSpinner)
+}

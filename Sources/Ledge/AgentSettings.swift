@@ -27,7 +27,8 @@ struct AgentSettings: View {
     var body: some View {
         Form {
             Section {
-                PreviewStrip(director: director, height: PreviewStrip.shortHeight) { model.previewContent() }
+                PreviewStrip(director: director, height: PreviewStrip.shortHeight,
+                             options: .init(agentRunsAsSpinner: settings.agentRunningStyle == .spinner)) { model.previewContent() }
                     .asPaneHeader()
             }
             Section {
@@ -55,6 +56,22 @@ struct AgentSettings: View {
                        symbol: "hand.raised.fill", color: .systemYellow, \.agentWaiting, .agentWaiting)
                 moment("Working", "Claude's mark and a clock while a session works. Under music.",
                        symbol: "asterisk", color: nil, \.agentWorking, .agentWorking)
+                SettingsRow("Working looks like", detail: "Claude's mark, or a ring that spins, while a session works.",
+                            symbol: "circle.dashed", color: Self.orange) {
+                    Picker("Working looks like", selection: Binding(
+                        get: { settings.agentRunningStyle },
+                        set: { style in
+                            settings.agentRunningStyle = style
+                            director.switchedOn(.agentWorking)
+                        }
+                    )) {
+                        Text("Logo").tag(AgentRunningStyle.logo)
+                        Text("Spinner").tag(AgentRunningStyle.spinner)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
                 moment("Finished its turn", "Done, and how long it took.",
                        symbol: "checkmark.circle.fill", color: .systemGreen, \.agentFinished, .agentFinished)
                 moment("Failed", "A turn that ended on an error.",

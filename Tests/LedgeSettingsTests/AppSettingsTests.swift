@@ -174,3 +174,22 @@ private func fresh() -> (AppSettings, UserDefaults) {
     s.showsCreature = true
     #expect(AppSettings(defaults: defaults).showsCreature)
 }
+
+// MARK: - How a running agent shows (2026-12-16)
+
+@MainActor
+@Test func aRunningAgentShowsTheLogoByDefaultAndTheChoicePersists() {
+    let (s, defaults) = fresh()
+    #expect(s.agentRunningStyle == .logo)
+    s.agentRunningStyle = .spinner
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .spinner)
+    s.agentRunningStyle = .logo
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .logo)
+}
+
+@MainActor
+@Test func anUnknownStoredAgentRunningStyleFallsBackToTheLogo() {
+    let (_, defaults) = fresh()
+    defaults.set("hologram", forKey: AppSettings.Key.agentRunningStyle)
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .logo)
+}
