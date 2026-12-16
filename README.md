@@ -45,7 +45,7 @@ reuse or redistribute the code.
 
 | Trigger | Island |
 | --- | --- |
-| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, nine thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back |
+| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, seven thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back |
 | Video playing in a browser (Safari, Chrome, Arc, Firefox, Edge, Brave) | the same as music, while the video plays; it stays two minutes once paused, never comes up for a live stream or a tab that is only paused, and steps aside for a call. Each browser has its own switch in Settings › Media |
 | Song changes | the island drops one line for 3 s: "Title · Artist" |
 | Nothing playing, cursor resting on the island | the calendar card (below): today and the next day with something on; click an item to join, or to open it in Calendar or Reminders |

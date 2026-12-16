@@ -1132,7 +1132,7 @@ private func batteryExtents(level: Double) -> (drawn: CGFloat, fill: CGFloat, le
 }
 
 /// How many separate vertical runs of content colour there are among the
-/// pixel columns right of the notch: nine thin bars read as nine.
+/// pixel columns right of the notch: seven thin bars read as seven.
 @MainActor
 private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) -> [Int] {
     let hole = CGRect(
@@ -1159,7 +1159,7 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
 }
 
 @MainActor
-@Test func earRendersNineBarsInPlaceOfTheOutputGlyphWhilePlaying() {
+@Test func earRendersSevenBarsInPlaceOfTheOutputGlyphWhilePlaying() {
     let controller = makeController()
     controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
     controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
@@ -1167,7 +1167,7 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
 
     let runs = contentColumnRuns(rightOfTheNotchIn: controller)
-    #expect(runs.count == 9, "expected nine bars right of the notch, found column runs \(runs)")
+    #expect(runs.count == 7, "expected seven bars right of the notch, found column runs \(runs)")
     #expect(runs.allSatisfy { $0 >= 3 }, "a bar should be about 2 pt (4 px) wide, found \(runs)")
 }
 
@@ -1210,10 +1210,10 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     #expect((120...200).contains(brightest), "the bars' brightest pixel is \(brightest); grey should sit between 120 and 200")
 }
 
-/// The ear's bars stand at most 12 pt tall at full level (user, 2026-12-16:
-/// "bars too long" at 16).
+/// The ear's bars stand 16 pt tall at full level. They were cut to 12 on a
+/// misread ("bars too long" meant too wide, 2026-12-16) and put back.
 @MainActor
-@Test func earBarsStandNoTallerThanTwelvePoints() {
+@Test func earBarsStandSixteenPointsTall() {
     let controller = makeController()
     controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
     controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
@@ -1225,5 +1225,5 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     RenderedImage(controller).forEachPixel { point, isContent, _ in
         if isContent, point.x > hole { top = min(top, point.y); bottom = max(bottom, point.y) }
     }
-    #expect(bottom - top <= 12.5, "the bars span \(bottom - top) pt; they should be 12 pt at most")
+    #expect((15...16.5).contains(bottom - top), "the bars span \(bottom - top) pt; they should be about 16")
 }

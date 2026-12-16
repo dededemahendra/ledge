@@ -2016,7 +2016,7 @@ resampling and mirroring, the ear's bars-or-glyph rule, the status line, and
 that the card draws nothing extra. Live checks, which nothing here can run:
 
 1. First switch-on shows the system prompt. After allowing, the right ear's bars
-   move with Apple Music, with Spotify, and with a YouTube video in Safari: nine
+   move with Apple Music, with Spotify, and with a YouTube video in Safari: seven
    thin bars, tallest in the middle and shortest at the edges, the lowest
    frequencies in the centre. The open card shows no bars (user, 2026-12-16: the
    field behind the controls was in the way).
