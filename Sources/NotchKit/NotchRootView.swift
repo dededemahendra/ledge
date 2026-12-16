@@ -1240,28 +1240,41 @@ public struct NotchRootView: View {
         .modifier(FlipOnChange(trigger: media.title, enabled: !controller.reduceMotion))
     }
 
-    /// The trailing ear while music leads (2026-12-16): live bars when the
-    /// audio visualizer is on and the music plays, otherwise the current
-    /// output's glyph (headphones, laptop, AirPods…), which replaced the old
-    /// equalizer bars at the user's request on 2026-09-29. Bright while
-    /// playing, dim while paused, so the ear still says which output. The
-    /// two crossfade, as the glyph already does when the route changes.
+    /// What the trailing ear shows while music leads (2026-12-16): the creature
+    /// when picked, else live bars when the audio visualizer is on and the music
+    /// plays, else the current output's glyph (headphones, laptop, AirPods…),
+    /// which replaced the old equalizer bars at the user's request on
+    /// 2026-09-29. The glyph is bright while playing and dim while paused, so
+    /// the ear still says which output. Whichever shows, the three crossfade.
     private var currentOutputGlyph: some View {
         let playing = controller.media?.isPlaying ?? false
-        let bars = Self.showsLevelBars(isPlaying: playing, state: controller.audioLevels.state)
+        let visual = Self.earVisual(isPlaying: playing, state: controller.audioLevels.state, showsCreature: controller.showsCreature)
         return Group {
-            if bars {
+            switch visual {
+            case .creature:
+                CreatureView(levels: controller.audioLevels, isPlaying: playing, color: contentColor, reduceMotion: controller.reduceMotion)
+                    .transition(.blurReplace)
+            case .bars:
                 LevelBars(
                     levels: controller.audioLevels, count: 5, barWidth: 2, gap: 1.5, height: 16,
                     color: contentColor.opacity(0.6), reduceMotion: controller.reduceMotion, showsFallback: true, mirrored: true
                 )
                 .transition(.blurReplace)
-            } else {
+            case .glyph:
                 outputGlyphImage(playing: playing)
                     .transition(.blurReplace)
             }
         }
-        .animation(NotchAnimation.textAnimation(reduceMotion: controller.reduceMotion), value: bars)
+        .animation(NotchAnimation.textAnimation(reduceMotion: controller.reduceMotion), value: visual)
+    }
+
+    enum EarVisual: Equatable { case creature, bars, glyph }
+
+    /// The creature wins when picked, awake or asleep; otherwise bars while the
+    /// music plays and the visualizer is doing anything; otherwise the glyph.
+    nonisolated static func earVisual(isPlaying: Bool, state: AudioLevels.State, showsCreature: Bool) -> EarVisual {
+        if showsCreature { return .creature }
+        return showsLevelBars(isPlaying: isPlaying, state: state) ? .bars : .glyph
     }
 
     /// Bars replace the output glyph while music plays and the visualizer is

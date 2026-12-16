@@ -216,8 +216,13 @@ struct MediaSettings: View {
                     Toggle("Audio visualizer", isOn: playing(\.showsAudioVisualizer, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
+                SettingsRow("Creature in the ear", detail: "A tiny cat that hops to the bass and sleeps when the music pauses.", symbol: "pawprint.fill",
+                            color: Color(nsColor: .systemOrange), scene: .nowPlaying, director: director) {
+                    Toggle("Creature in the ear", isOn: playing(\.showsCreature, .nowPlaying, settings: settings, director: director))
+                        .labelsHidden()
+                }
             } footer: {
-                Text("Bars that move with the sound, in the island and on its card. macOS asks once to let Ledge hear system audio; Ledge never records or sends it.")
+                Text("Bars that move with the sound, in the island's right ear. The creature takes that place when switched on, and hops to the bass only while the visualizer is on. macOS asks once to let Ledge hear system audio; Ledge never records or sends it.")
             }
             Section {
                 sourceRows(AppSettings.knownMusicSources, content: content)

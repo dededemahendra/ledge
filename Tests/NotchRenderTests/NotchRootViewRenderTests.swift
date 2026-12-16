@@ -1227,3 +1227,30 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     }
     #expect((15...16.5).contains(bottom - top), "the bars span \(bottom - top) pt; they should be about 16")
 }
+
+// MARK: - The creature (2026-12-16)
+
+/// What the right ear shows while music leads: the creature when picked, in
+/// any state of the music (asleep when paused), else the bars or the glyph.
+@Test func earPicksTheCreatureOverBarsAndGlyph() {
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .listening, showsCreature: true) == .creature)
+    #expect(NotchRootView.earVisual(isPlaying: false, state: .off, showsCreature: true) == .creature)
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .listening, showsCreature: false) == .bars)
+    #expect(NotchRootView.earVisual(isPlaying: false, state: .listening, showsCreature: false) == .glyph)
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .off, showsCreature: false) == .glyph)
+}
+
+@MainActor
+@Test func creatureInTheEarStaysInsideTheIslandAndClearOfTheNotch() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.showsCreature = true
+
+    let result = renderAndClassify(controller)
+    #expect(result.hasContentInsideIsland)
+    #expect(result.contentInsideNotchCount == 0)
+    #expect(result.contentOutsideIslandCount == 0)
+    let runs = contentColumnRuns(rightOfTheNotchIn: controller)
+    #expect(runs.count == 1, "one solid creature right of the notch, found column runs \(runs)")
+}

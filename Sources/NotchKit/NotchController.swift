@@ -313,6 +313,10 @@ public final class NotchController {
     /// redraw only the bars. `AppModel` fills it.
     public let audioLevels = AudioLevels()
 
+    /// A creature in the right ear while music leads (2026-12-16), in place of
+    /// the bars or the output glyph. `AppModel` sets it from the setting.
+    public var showsCreature = false
+
     /// The panel's output picker, kept current by `AppModel` from
     /// `DeviceService`. Empty until the device service reports.
     public private(set) var outputs: [OutputOption] = []

@@ -1178,6 +1178,7 @@ final class AppModel {
     private func applySettings() {
         hud.setSuppressStockOSD(settings.showsVolumeBrightness)
         reconsiderAudioLevels()
+        presenter.controller.showsCreature = settings.showsCreature
         // Calls (2026-10-22): off undoes any mute Ledge applied and takes the
         // pill away at once, with no ended moment.
         if settings.showsCalls {
