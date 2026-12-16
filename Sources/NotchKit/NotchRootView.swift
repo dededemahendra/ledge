@@ -1240,13 +1240,38 @@ public struct NotchRootView: View {
         .modifier(FlipOnChange(trigger: media.title, enabled: !controller.reduceMotion))
     }
 
-    /// The current output's glyph (headphones, laptop, AirPods…) for the
-    /// trailing ear while music leads — in place of the equalizer bars
-    /// (user's call, 2026-09-29). Bright while playing, dim while paused,
-    /// so the ear still says which. Crossfades when the route changes.
+    /// The trailing ear while music leads (2026-12-16): live bars when the
+    /// audio visualizer is on and the music plays, otherwise the current
+    /// output's glyph (headphones, laptop, AirPods…), which replaced the old
+    /// equalizer bars at the user's request on 2026-09-29. Bright while
+    /// playing, dim while paused, so the ear still says which output. The
+    /// two crossfade, as the glyph already does when the route changes.
     private var currentOutputGlyph: some View {
-        let symbol = controller.outputs.first(where: \.isCurrent)?.symbolName ?? "speaker.wave.2"
         let playing = controller.media?.isPlaying ?? false
+        let bars = Self.showsLevelBars(isPlaying: playing, state: controller.audioLevels.state)
+        return Group {
+            if bars {
+                LevelBars(
+                    levels: controller.audioLevels, count: 5, barWidth: 2, gap: 2, height: 14,
+                    color: contentColor, reduceMotion: controller.reduceMotion, showsFallback: true
+                )
+                .transition(.blurReplace)
+            } else {
+                outputGlyphImage(playing: playing)
+                    .transition(.blurReplace)
+            }
+        }
+        .animation(NotchAnimation.textAnimation(reduceMotion: controller.reduceMotion), value: bars)
+    }
+
+    /// Bars replace the output glyph while music plays and the visualizer is
+    /// doing anything at all (listening, silent or failed); off means off.
+    nonisolated static func showsLevelBars(isPlaying: Bool, state: AudioLevels.State) -> Bool {
+        isPlaying && state != .off
+    }
+
+    private func outputGlyphImage(playing: Bool) -> some View {
+        let symbol = controller.outputs.first(where: \.isCurrent)?.symbolName ?? "speaker.wave.2"
         return Image(systemName: symbol)
             .font(.system(size: 13, weight: .medium))
             .opacity(playing ? 0.9 : 0.35)
@@ -1467,7 +1492,8 @@ public struct NotchRootView: View {
                 outputs: controller.outputs,
                 artworkImage: controller.mediaArtworkImage,
                 outputPickerOpen: controller.isOutputPickerOpen,
-                toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) }
+                toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) },
+                levels: controller.audioLevels
             )
             // `.leading` keeps the panel flush at the island's leading edge
             // like every other piece of island content; `maxHeight: .infinity`
