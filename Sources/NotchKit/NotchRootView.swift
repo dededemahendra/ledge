@@ -1252,7 +1252,7 @@ public struct NotchRootView: View {
         return Group {
             if bars {
                 LevelBars(
-                    levels: controller.audioLevels, count: 7, barWidth: 2, gap: 1.5, height: 16,
+                    levels: controller.audioLevels, count: 5, barWidth: 2, gap: 1.5, height: 16,
                     color: contentColor.opacity(0.6), reduceMotion: controller.reduceMotion, showsFallback: true, mirrored: true
                 )
                 .transition(.blurReplace)

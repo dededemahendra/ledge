@@ -1132,7 +1132,7 @@ private func batteryExtents(level: Double) -> (drawn: CGFloat, fill: CGFloat, le
 }
 
 /// How many separate vertical runs of content colour there are among the
-/// pixel columns right of the notch: seven thin bars read as seven.
+/// pixel columns right of the notch: five thin bars read as five.
 @MainActor
 private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) -> [Int] {
     let hole = CGRect(
@@ -1159,7 +1159,7 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
 }
 
 @MainActor
-@Test func earRendersSevenBarsInPlaceOfTheOutputGlyphWhilePlaying() {
+@Test func earRendersFiveBarsInPlaceOfTheOutputGlyphWhilePlaying() {
     let controller = makeController()
     controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
     controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
@@ -1167,7 +1167,7 @@ private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) ->
     controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
 
     let runs = contentColumnRuns(rightOfTheNotchIn: controller)
-    #expect(runs.count == 7, "expected seven bars right of the notch, found column runs \(runs)")
+    #expect(runs.count == 5, "expected five bars right of the notch, found column runs \(runs)")
     #expect(runs.allSatisfy { $0 >= 3 }, "a bar should be about 2 pt (4 px) wide, found \(runs)")
 }
 
