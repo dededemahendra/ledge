@@ -12,7 +12,7 @@ struct CreatureView: View {
     let color: Color
     let reduceMotion: Bool
 
-    static let size = CGSize(width: 22, height: 20)
+    static let size = CGSize(width: 24, height: 20)
 
     var body: some View {
         // Read here, not inside the timeline, so a new level redraws this view.
@@ -28,34 +28,54 @@ struct CreatureView: View {
         .accessibilityHidden(true)
     }
 
-    private func draw(_ pose: CreaturePose, in canvas: inout GraphicsContext, size: CGSize) {
+    func draw(_ pose: CreaturePose, in canvas: inout GraphicsContext, size: CGSize) {
         let bodyWidth: CGFloat = 16
         let bodyHeight = 11 * pose.squash
         let bottom = size.height - pose.lift
         let top = bottom - bodyHeight
-        let left = (size.width - bodyWidth) / 2
+        // The body sits left of centre, leaving room on the right for the tail.
+        let left: CGFloat = 2
+        let centre = left + bodyWidth / 2
         let fill = color.opacity(0.85)
 
-        // Body and ears are one unioned path, filled once: two translucent fills
-        // would show a lighter band where the ears overlap the body.
+        // Lean about the feet.
+        canvas.translateBy(x: centre, y: bottom)
+        canvas.rotate(by: .degrees(Double(pose.tilt)))
+        canvas.translateBy(x: -centre, y: -bottom)
+
+        // The tail swings from the lower right, behind the body.
+        var tail = Path()
+        let root = CGPoint(x: left + bodyWidth - 1.5, y: bottom - 2.5)
+        tail.move(to: root)
+        tail.addQuadCurve(
+            to: CGPoint(x: root.x + 3.5 + pose.tailWag * 1.5, y: root.y - 6 - abs(pose.tailWag) * 0.8),
+            control: CGPoint(x: root.x + 4.5, y: root.y - 1)
+        )
+        let tailShape = tail.strokedPath(StrokeStyle(lineWidth: 2.2, lineCap: .round))
+
+        // Body, ears and tail are one unioned path, filled once: translucent
+        // fills laid over each other would show a lighter band where they overlap.
         var shape = Path(roundedRect: CGRect(x: left, y: top, width: bodyWidth, height: bodyHeight), cornerRadius: bodyHeight / 2.2)
         for side: CGFloat in [-1, 1] {
-            let base = size.width / 2 + side * 5.5
+            let base = centre + side * 5.5
+            // A twitch flicks the right ear's tip down and inward.
+            let flick = side > 0 ? pose.earTwitch : 0
             var ear = Path()
             ear.move(to: CGPoint(x: base - side * 3, y: top + 3))
-            ear.addLine(to: CGPoint(x: base + side * 0.5, y: top - 3.5))
+            ear.addLine(to: CGPoint(x: base + side * 0.5 - flick * 0.9, y: top - 3.5 + flick * 2))
             ear.addLine(to: CGPoint(x: base + side * 2.5, y: top + 3))
             ear.closeSubpath()
             shape = shape.union(ear)
         }
+        shape = shape.union(tailShape)
         canvas.fill(shape, with: .color(fill))
 
         // Blush, then eyes (shut ones are a short happy curve).
         let eyeY = top + bodyHeight * 0.45
         for side: CGFloat in [-1, 1] {
-            let x = size.width / 2 + side * 3.4
+            let x = centre + side * 3.4 + pose.lookX * 0.8
             canvas.fill(
-                Path(ellipseIn: CGRect(x: x + side * 1.6 - 1.2, y: eyeY + 2.6, width: 2.4, height: 1.6)),
+                Path(ellipseIn: CGRect(x: centre + side * 5 - 1.2, y: eyeY + 2.6, width: 2.4, height: 1.6)),
                 with: .color(Color(red: 1, green: 0.55, blue: 0.65).opacity(0.8))
             )
             if pose.eyesClosed >= 0.5 {
@@ -68,10 +88,24 @@ struct CreatureView: View {
             }
         }
 
+        // A small smile, or a round open mouth when the bass is strong.
+        if !pose.asleep {
+            let mouthY = eyeY + 3.2
+            if pose.mouthOpen > 0.05 {
+                let open = 1 + 2 * pose.mouthOpen
+                canvas.fill(Path(ellipseIn: CGRect(x: centre - 1.1, y: mouthY - 0.4, width: 2.2, height: open)), with: .color(.black))
+            } else {
+                var smile = Path()
+                smile.move(to: CGPoint(x: centre - 1.2, y: mouthY))
+                smile.addQuadCurve(to: CGPoint(x: centre + 1.2, y: mouthY), control: CGPoint(x: centre, y: mouthY + 1.4))
+                canvas.stroke(smile, with: .color(.black.opacity(0.7)), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+            }
+        }
+
         if pose.asleep {
             canvas.draw(
                 Text("z").font(.system(size: 7, weight: .bold, design: .rounded)).foregroundStyle(color.opacity(0.6)),
-                at: CGPoint(x: size.width - 1.5, y: 2.5)
+                at: CGPoint(x: centre + 9, y: 2.5)
             )
         }
     }

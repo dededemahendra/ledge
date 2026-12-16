@@ -46,3 +46,48 @@ import Testing
     let asleep = CreaturePose.still(isPlaying: false)
     #expect(asleep.asleep && asleep.eyesClosed == 1 && asleep.lift == 0 && asleep.squash == 1)
 }
+
+// MARK: - More life (2026-12-16)
+
+@Test func awakeItLooksAroundWithinRange() {
+    let looks = stride(from: 0.0, through: 12.0, by: 0.2).map { CreaturePose.make(isPlaying: true, bass: nil, time: $0).lookX }
+    #expect(looks.allSatisfy { (-1...1).contains($0) })
+    #expect((looks.max() ?? 0) - (looks.min() ?? 0) > 0.8, "it should glance both ways")
+}
+
+@Test func theTailWagsBothWaysAndStaysInRange() {
+    for bass in [nil, 0.2, 1.0] as [Float?] {
+        let wags = stride(from: 0.0, through: 6.0, by: 0.05).map { CreaturePose.make(isPlaying: true, bass: bass, time: $0).tailWag }
+        #expect(wags.allSatisfy { (-1...1).contains($0) })
+        #expect((wags.min() ?? 0) < -0.3 && (wags.max() ?? 0) > 0.3, "the tail should swing both ways at bass \(String(describing: bass))")
+    }
+}
+
+@Test func theMouthOpensOnlyOnStrongBass() {
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 1).mouthOpen == 0)
+    #expect(CreaturePose.make(isPlaying: true, bass: 0.3, time: 1).mouthOpen == 0)
+    #expect(abs(CreaturePose.make(isPlaying: true, bass: 1, time: 1).mouthOpen - 1) < 1e-9)
+    let half = CreaturePose.make(isPlaying: true, bass: 0.775, time: 1).mouthOpen
+    #expect(half > 0.4 && half < 0.6)
+}
+
+@Test func anEarTwitchesBrieflyNowAndThen() {
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 0.1).earTwitch > 0.5)
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 1.0).earTwitch == 0)
+    #expect(CreaturePose.make(isPlaying: true, bass: nil, time: 5.8).earTwitch > 0.5)
+}
+
+@Test func itSwaysToTheBeatWithinAFewDegrees() {
+    let tilts = stride(from: 0.0, through: 4.0, by: 0.05).map { CreaturePose.make(isPlaying: true, bass: 1, time: $0).tilt }
+    #expect(tilts.allSatisfy { abs($0) <= 6.001 })
+    #expect((tilts.max() ?? 0) > 3 && (tilts.min() ?? 0) < -3)
+}
+
+@Test func asleepEverythingElseIsStill() {
+    for time in stride(from: 0.0, through: 8.0, by: 0.5) {
+        let pose = CreaturePose.make(isPlaying: false, bass: 1, time: time)
+        #expect(pose.lookX == 0 && pose.earTwitch == 0 && pose.tailWag == 0 && pose.mouthOpen == 0 && pose.tilt == 0)
+    }
+    let still = CreaturePose.still(isPlaying: true)
+    #expect(still.lookX == 0 && still.earTwitch == 0 && still.tailWag == 0 && still.mouthOpen == 0 && still.tilt == 0)
+}
