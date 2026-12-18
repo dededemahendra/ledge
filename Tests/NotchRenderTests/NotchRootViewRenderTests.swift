@@ -1118,3 +1118,139 @@ private func batteryExtents(level: Double) -> (drawn: CGFloat, fill: CGFloat, le
         #expect(abs(ideal + 12 - data.contentHeight) <= 2, "\(name): the sum says \(data.contentHeight)pt, the view renders \(ideal)pt + 12")
     }
 }
+
+// MARK: - Audio bars (2026-12-16)
+
+/// The trailing ear's bars in place of the output glyph, only while music
+/// plays and the visualizer is listening, silent or failed: any state but off.
+@Test func earShowsBarsOnlyWhilePlayingWithTheVisualizerOn() {
+    #expect(NotchRootView.showsLevelBars(isPlaying: true, state: .listening))
+    #expect(NotchRootView.showsLevelBars(isPlaying: true, state: .silent))
+    #expect(NotchRootView.showsLevelBars(isPlaying: true, state: .unavailable))
+    #expect(!NotchRootView.showsLevelBars(isPlaying: true, state: .off))
+    #expect(!NotchRootView.showsLevelBars(isPlaying: false, state: .listening))
+}
+
+/// How many separate vertical runs of content colour there are among the
+/// pixel columns right of the notch: five thin bars read as five.
+@MainActor
+private func contentColumnRuns(rightOfTheNotchIn controller: NotchController) -> [Int] {
+    let hole = CGRect(
+        x: NotchMetrics.canvasSize.width / 2 - testNotchRect.width / 2, y: 0,
+        width: testNotchRect.width, height: testNotchRect.height
+    )
+    let image = RenderedImage(controller)
+    var columns = Set<Int>()
+    image.forEachPixel { point, isContent, _ in
+        if isContent, point.x > hole.maxX { columns.insert(Int((point.x * 2).rounded())) }
+    }
+    var runs: [Int] = []
+    var length = 0
+    var previous: Int?
+    for column in columns.sorted() {
+        if let previous, column == previous + 1 { length += 1 } else {
+            if length > 0 { runs.append(length) }
+            length = 1
+        }
+        previous = column
+    }
+    if length > 0 { runs.append(length) }
+    return runs
+}
+
+@MainActor
+@Test func earRendersFiveBarsInPlaceOfTheOutputGlyphWhilePlaying() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.audioLevels.set(state: .listening)
+    controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+
+    let runs = contentColumnRuns(rightOfTheNotchIn: controller)
+    #expect(runs.count == 5, "expected five bars right of the notch, found column runs \(runs)")
+    #expect(runs.allSatisfy { $0 >= 3 }, "a bar should be about 2 pt (4 px) wide, found \(runs)")
+}
+
+/// The card shows no bars of its own (user's call, 2026-12-16): the ear carries
+/// the visualizer, and a field behind the controls was in the way.
+@MainActor
+@Test func cardDrawsNothingExtraWhileTheVisualizerListens() {
+    func content(listening: Bool) -> Int {
+        let controller = makeController()
+        controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+        controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 30, duration: 200))
+        controller.click()
+        if listening {
+            controller.audioLevels.set(state: .listening)
+            controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+        }
+        var count = 0
+        RenderedImage(controller).forEachPixel { _, isContent, _ in if isContent { count += 1 } }
+        return count
+    }
+    #expect(content(listening: true) == content(listening: false))
+}
+
+/// The ear's bars are grey, not the full content colour (user's call,
+/// 2026-12-16): with the content colour as solid red in these tests, grey shows
+/// as a red channel well under full.
+@MainActor
+@Test func earBarsAreGreyNotFullBrightness() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.audioLevels.set(state: .listening)
+    controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+
+    var brightest: UInt8 = 0
+    let hole = NotchMetrics.canvasSize.width / 2 + testNotchRect.width / 2
+    RenderedImage(controller).forEachBrightness { point, red in
+        if point.x > hole { brightest = max(brightest, red) }
+    }
+    #expect((120...200).contains(brightest), "the bars' brightest pixel is \(brightest); grey should sit between 120 and 200")
+}
+
+/// The ear's bars stand 16 pt tall at full level. They were cut to 12 on a
+/// misread ("bars too long" meant too wide, 2026-12-16) and put back.
+@MainActor
+@Test func earBarsStandSixteenPointsTall() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.audioLevels.set(state: .listening)
+    controller.audioLevels.set(bands: [Float](repeating: 1, count: 12))
+
+    var top = CGFloat.infinity, bottom = -CGFloat.infinity
+    let hole = NotchMetrics.canvasSize.width / 2 + testNotchRect.width / 2
+    RenderedImage(controller).forEachPixel { point, isContent, _ in
+        if isContent, point.x > hole { top = min(top, point.y); bottom = max(bottom, point.y) }
+    }
+    #expect((15...16.5).contains(bottom - top), "the bars span \(bottom - top) pt; they should be about 16")
+}
+
+// MARK: - The creature (2026-12-16)
+
+/// What the right ear shows while music leads: the creature when picked, in
+/// any state of the music (asleep when paused), else the bars or the glyph.
+@Test func earPicksTheCreatureOverBarsAndGlyph() {
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .listening, showsCreature: true) == .creature)
+    #expect(NotchRootView.earVisual(isPlaying: false, state: .off, showsCreature: true) == .creature)
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .listening, showsCreature: false) == .bars)
+    #expect(NotchRootView.earVisual(isPlaying: false, state: .listening, showsCreature: false) == .glyph)
+    #expect(NotchRootView.earVisual(isPlaying: true, state: .off, showsCreature: false) == .glyph)
+}
+
+@MainActor
+@Test func creatureInTheEarStaysInsideTheIslandAndClearOfTheNotch() {
+    let controller = makeController()
+    controller.setActivities([.init(id: "media", title: "Song", detail: "Artist")], overflow: 0)
+    controller.setMedia(MediaPresentation(title: "Song", artist: "Artist", artwork: nil, isPlaying: true, elapsed: 10, duration: 200))
+    controller.showsCreature = true
+
+    let result = renderAndClassify(controller)
+    #expect(result.hasContentInsideIsland)
+    #expect(result.contentInsideNotchCount == 0)
+    #expect(result.contentOutsideIslandCount == 0)
+    let runs = contentColumnRuns(rightOfTheNotchIn: controller)
+    #expect(runs.count == 1, "one solid creature right of the notch, found column runs \(runs)")
+}

@@ -45,7 +45,7 @@ reuse or redistribute the code.
 
 | Trigger | Island |
 | --- | --- |
-| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card |
+| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, five thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back |
 | Video playing in a browser (Safari, Chrome, Arc, Firefox, Edge, Brave) | the same as music, while the video plays; it stays two minutes once paused, never comes up for a live stream or a tab that is only paused, and steps aside for a call. Each browser has its own switch in Settings › Media |
 | Song changes | the island drops one line for 3 s: "Title · Artist" |
 | Nothing playing, cursor resting on the island | the calendar card (below): today and the next day with something on; click an item to join, or to open it in Calendar or Reminders |
@@ -118,7 +118,7 @@ bar — and consuming the key is the only way to keep it off screen
 work through the system as before, overlay included, and the menu shows a row
 that opens the right Settings pane. Nothing else asks for anything: volume,
 brightness, battery, output routes and media are all observed by value. Two
-other prompts: **Automation for Music** appears only when you first tap the
+other prompts: **System Audio Recording** appears only when you switch on Settings › Media › Audio visualizer, so the bars can follow the sound (Ledge turns it on only while music plays, uses nothing but a dozen band levels from it, and never stores or sends audio), **Automation for Music** appears only when you first tap the
 card's favourite star, and **Calendars** and **Reminders** are asked once at
 launch for the meeting blip — declining either just leaves those items out, and
 the menu says so when both are refused.
@@ -130,7 +130,7 @@ System Settings' idiom: a sidebar of sections, grouped forms. Every option has a
 login, how long the cursor rests before the island opens, the song-change
 caption), Island (which blips show: keys, battery, devices, Focus, Clock timers, calls, Live Activities,
 calendar events, reminders; and whether the island shows on the lock screen, look
-only), Media (which music apps and browsers the island follows),
+only), Media (which music apps and browsers the island follows, and the audio visualizer),
 Calendar (how many minutes before an event, and which calendars and reminder
 lists to follow — every one the Mac has, grouped by account with its colour; a
 calendar added later is on until switched off), GitHub (connect with your gh login or a token, and which moments the island tells you about), Agents (the switch, its status, and which of the four moments the island tells you about), Permissions (each grant, what it

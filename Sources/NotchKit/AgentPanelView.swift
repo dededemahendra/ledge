@@ -16,6 +16,15 @@ enum AgentColors {
 /// (2026-11-19, "make claude logo feel alive"): opacity and a faint glow
 /// on one slow sine, never a turn, which the user ruled out.
 struct AgentGlyph: View {
+    /// What a running agent draws (2026-12-16): the mark, or a spinning ring
+    /// when the user picked one. Only the working item spins: waiting and
+    /// finished moments keep the mark, which is what tells them apart.
+    enum Visual: Equatable { case logo, spinner }
+
+    static func visual(forActivity id: String, spinner: Bool) -> Visual {
+        spinner && id == NotchController.agentRunActivityID ? .spinner : .logo
+    }
+
     let color: Color
     let count: Int?
     /// 13 pt in the ears; the round tab draws it a touch larger (2026-10-23).

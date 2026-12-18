@@ -116,6 +116,15 @@ private func fresh() -> (AppSettings, UserDefaults) {
     #expect(!again.agentWaiting && !again.agentFinished && !again.agentWorking && !again.agentFailed)
 }
 
+/// The audio visualizer asks macOS for system audio, so it waits for the user (2026-12-16).
+@MainActor
+@Test func audioVisualizerIsOffByDefaultAndPersists() {
+    let (s, defaults) = fresh()
+    #expect(!s.showsAudioVisualizer)
+    s.showsAudioVisualizer = true
+    #expect(AppSettings(defaults: defaults).showsAudioVisualizer)
+}
+
 /// Long commands edit ~/.zshrc, so they wait for the user (2026-10-23).
 @MainActor
 @Test func longCommandsAreOffByDefault() {
@@ -155,4 +164,32 @@ private func fresh() -> (AppSettings, UserDefaults) {
         #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: browser.id), "\(browser.name)")
     }
     #expect(AppSettings.knownBrowserSources.contains { $0.id == "company.thebrowser.dia" })
+}
+
+/// The creature in the right ear is a choice, not a default (2026-12-16).
+@MainActor
+@Test func creatureIsOffByDefaultAndPersists() {
+    let (s, defaults) = fresh()
+    #expect(!s.showsCreature)
+    s.showsCreature = true
+    #expect(AppSettings(defaults: defaults).showsCreature)
+}
+
+// MARK: - How a running agent shows (2026-12-16)
+
+@MainActor
+@Test func aRunningAgentShowsTheLogoByDefaultAndTheChoicePersists() {
+    let (s, defaults) = fresh()
+    #expect(s.agentRunningStyle == .logo)
+    s.agentRunningStyle = .spinner
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .spinner)
+    s.agentRunningStyle = .logo
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .logo)
+}
+
+@MainActor
+@Test func anUnknownStoredAgentRunningStyleFallsBackToTheLogo() {
+    let (_, defaults) = fresh()
+    defaults.set("hologram", forKey: AppSettings.Key.agentRunningStyle)
+    #expect(AppSettings(defaults: defaults).agentRunningStyle == .logo)
 }

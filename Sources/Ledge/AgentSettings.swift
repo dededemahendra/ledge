@@ -27,12 +27,13 @@ struct AgentSettings: View {
     var body: some View {
         Form {
             Section {
-                PreviewStrip(director: director, height: PreviewStrip.shortHeight) { model.previewContent() }
+                PreviewStrip(director: director, height: PreviewStrip.shortHeight,
+                             options: .init(agentRunsAsSpinner: settings.agentRunningStyle == .spinner)) { model.previewContent() }
                     .asPaneHeader()
             }
             Section {
                 SettingsRow("Show Claude Code sessions",
-                            detail: "Adds Ledge's hooks to ~/.claude/settings.json. Switching off takes them out.",
+                            detail: "Adds hooks to ~/.claude/settings.json.",
                             symbol: "asterisk", color: Self.orange) {
                     Toggle("Show Claude Code sessions", isOn: Binding(
                         get: { settings.agentsEnabled },
@@ -48,16 +49,32 @@ struct AgentSettings: View {
                     }
                 }
             } footer: {
-                Text("Each hook runs a small helper that tells Ledge what happened, over a socket only you can use. Nothing leaves this Mac, and Claude never waits for Ledge.")
+                Text("Nothing leaves this Mac.")
             }
             Section {
-                moment("Waiting for you", "Permission prompts, questions and plans to approve.",
+                moment("Waiting for you",
                        symbol: "hand.raised.fill", color: .systemYellow, \.agentWaiting, .agentWaiting)
-                moment("Working", "Claude's mark and a clock while a session works. Under music.",
+                moment("Working",
                        symbol: "asterisk", color: nil, \.agentWorking, .agentWorking)
-                moment("Finished its turn", "Done, and how long it took.",
+                SettingsRow("Working looks like",
+                            symbol: "circle.dashed", color: Self.orange) {
+                    Picker("Working looks like", selection: Binding(
+                        get: { settings.agentRunningStyle },
+                        set: { style in
+                            settings.agentRunningStyle = style
+                            director.switchedOn(.agentWorking)
+                        }
+                    )) {
+                        Text("Logo").tag(AgentRunningStyle.logo)
+                        Text("Spinner").tag(AgentRunningStyle.spinner)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                moment("Finished its turn",
                        symbol: "checkmark.circle.fill", color: .systemGreen, \.agentFinished, .agentFinished)
-                moment("Failed", "A turn that ended on an error.",
+                moment("Failed",
                        symbol: "exclamationmark.triangle.fill", color: .systemRed, \.agentFailed, .agentFailed)
             } header: {
                 Text("Moments")
@@ -94,9 +111,9 @@ struct AgentSettings: View {
     }
 
     /// `color` nil is Claude's orange.
-    private func moment(_ title: String, _ detail: String, symbol: String, color: NSColor?,
+    private func moment(_ title: String, symbol: String, color: NSColor?,
                         _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene) -> some View {
-        SettingsRow(title, detail: detail, symbol: symbol, color: color.map { Color(nsColor: $0) } ?? Self.orange,
+        SettingsRow(title, symbol: symbol, color: color.map { Color(nsColor: $0) } ?? Self.orange,
                     scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()

@@ -1,26 +1,52 @@
 import SwiftUI
 import AppKit
 
-/// A white symbol on a rounded, coloured square: System Settings' own
-/// icon, for the sidebar and for every row (2026-10-22).
+/// A symbol on a rounded square: System Settings' own icon, for the sidebar
+/// and for every row (2026-10-22). Solid is a white symbol on the colour; dark
+/// (2026-12-16, the sidebar's) is the Mac's newer look: the symbol in its
+/// colour on a near-black tile with a hairline edge.
 public struct SettingsTile: View {
+    public enum Style: Sendable { case solid, dark }
+
     let symbol: String
     let color: Color
     let size: CGFloat
+    let style: Style
+    let glyph: Color?
 
-    public init(symbol: String, color: Color, size: CGFloat = 24) {
+    /// `glyph` is the symbol's colour on a dark tile when it should differ from
+    /// the tile's own (a dark-grey tile needs a light symbol); ignored when solid.
+    public init(symbol: String, color: Color, size: CGFloat = 24, style: Style = .solid, glyph: Color? = nil) {
         self.symbol = symbol
         self.color = color
         self.size = size
+        self.style = style
+        self.glyph = glyph
     }
 
     public var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size / 4, style: .continuous)
-                .fill(color.gradient)
-            Image(systemName: symbol)
-                .font(.system(size: size / 2, weight: .semibold))
-                .foregroundStyle(.white)
+            switch style {
+            case .solid:
+                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
+                    .fill(color.gradient)
+                Image(systemName: symbol)
+                    .font(.system(size: size / 2, weight: .semibold))
+                    .foregroundStyle(.white)
+            case .dark:
+                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(white: 0.17), Color(white: 0.06)], startPoint: .top, endPoint: .bottom))
+                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                // Every symbol is fitted into the same box, so a gear, a hand and
+                // an asterisk read as one size and weight.
+                Image(systemName: symbol)
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.medium)
+                    .frame(width: size * 0.56, height: size * 0.56)
+                    .foregroundStyle(glyph ?? color)
+            }
         }
         .frame(width: size, height: size)
     }

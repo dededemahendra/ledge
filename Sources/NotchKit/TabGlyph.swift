@@ -45,9 +45,14 @@ struct TabGlyph: View {
         case NotchController.agentWaitingActivityID:
             AgentGlyph(color: AgentColors.waiting, count: display.badge, size: 15)
         case NotchController.agentRunActivityID, NotchController.agentActivityID:
-            AgentGlyph(color: AgentColors.orange, count: display.badge, size: 15,
-                       isRunning: display.id == NotchController.agentRunActivityID,
-                       reduceMotion: controller.reduceMotion)
+            switch AgentGlyph.visual(forActivity: display.id, spinner: controller.agentRunsAsSpinner) {
+            case .spinner:
+                GitHubRunRing(color: AgentColors.orange, count: display.badge, reduceMotion: controller.reduceMotion)
+            case .logo:
+                AgentGlyph(color: AgentColors.orange, count: display.badge, size: 15,
+                           isRunning: display.id == NotchController.agentRunActivityID,
+                           reduceMotion: controller.reduceMotion)
+            }
         case NotchController.timerActivityID:
             if let fill = display.barFill {
                 TimerRing(fill: fill, color: tintColor(display.tint) ?? contentColor,

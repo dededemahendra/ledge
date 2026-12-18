@@ -309,6 +309,18 @@ public final class NotchController {
     /// other kind has.
     public private(set) var media: MediaPresentation?
 
+    /// The audio bars' levels (2026-12-16), kept apart so their 30 Hz updates
+    /// redraw only the bars. `AppModel` fills it.
+    public let audioLevels = AudioLevels()
+
+    /// A creature in the right ear while music leads (2026-12-16), in place of
+    /// the bars or the output glyph. `AppModel` sets it from the setting.
+    public var showsCreature = false
+
+    /// A running agent draws a spinning ring in place of Claude's mark
+    /// (2026-12-16). `AppModel` sets it from the setting.
+    public var agentRunsAsSpinner = false
+
     /// The panel's output picker, kept current by `AppModel` from
     /// `DeviceService`. Empty until the device service reports.
     public private(set) var outputs: [OutputOption] = []
