@@ -101,7 +101,8 @@ public final class LiveActivityService {
     /// what that was understood to mean. For fitting the island to a kind
     /// of activity that has not been seen before.
     public func probeCard() -> [String] {
-        guard let card, let read = PillLocator.cardContent(of: card) else { return ["no card"] }
+        let tree = ["popover tree:"] + PillLocator.describePopoverTree()
+        guard let card, let read = PillLocator.cardContent(of: card) else { return ["no card"] + tree }
         var lines = ["card \(Int(read.size.width))x\(Int(read.size.height)) pt, \(read.elements.count) parts"]
         for element in read.elements.sorted(by: { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }) {
             lines.append("  \(element.kind == .image ? "image" : " text") \(Int(element.frame.minX)),\(Int(element.frame.minY)) \(Int(element.frame.width))x\(Int(element.frame.height))  \(element.text)")
@@ -111,7 +112,7 @@ public final class LiveActivityService {
         lines.append("home: \(parsed.home?.name ?? "-") \(parsed.home?.value ?? "-")")
         lines.append("away: \(parsed.away?.name ?? "-") \(parsed.away?.value ?? "-")")
         lines.append("status: \(parsed.status ?? "-") | clock: \(parsed.clock ?? "-") | title: \(parsed.title ?? "-")")
-        return lines
+        return lines + tree
     }
     #endif
 
@@ -314,6 +315,9 @@ public final class LiveActivityService {
         for element in read.elements.sorted(by: { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }) {
             lines.append("  \(element.kind == .image ? "image" : " text") \(Int(element.frame.minX)),\(Int(element.frame.minY)) \(Int(element.frame.width))x\(Int(element.frame.height))  \(element.text)")
         }
+        #if DEBUG
+        lines += ["popover tree:"] + PillLocator.describePopoverTree()
+        #endif
         let directory = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Ledge")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? lines.joined(separator: "\n").write(to: directory.appending(path: "card-shape.txt"), atomically: true, encoding: .utf8)
