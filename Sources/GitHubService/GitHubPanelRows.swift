@@ -38,14 +38,16 @@ public struct GitHubPanelList: Sendable, Equatable {
 
 public enum GitHubPanelRows {
     public static let rowsUnderHero = 2
-    public static let rowsAlone = 5
     public static let moreURL = URL(string: "https://github.com/pulls")!
 
     /// The hero, then the rest as rows: the user's runs going now, their
     /// PRs (failed first, then running, then the rest, each in GitHub's
     /// order), then PRs waiting for their review. Under a hero there is room
-    /// for two rows and the "N more" line; alone, for five, or four and the
-    /// line.
+    /// for two rows and the "N more" line.
+    ///
+    /// With no hero there is nothing running, failed, or asking for review
+    /// — a queue of open PRs sitting green is not activity, so nothing is
+    /// shown at all (2026-10-26).
     public static func make(_ snapshot: GitHubSnapshot) -> GitHubPanelList {
         let heads = Set(snapshot.mine.compactMap(\.headSHA))
         let runs = snapshot.runs.filter { $0.status == .running && !heads.contains($0.headSHA) }
@@ -59,17 +61,16 @@ public enum GitHubPanelRows {
         let mine = snapshot.mine.enumerated()
             .sorted { (order($0.element), $0.offset) < (order($1.element), $1.offset) }
             .map(\.element)
-        let hero = hero(runs: runs, mine: mine, requested: snapshot.requested)
+        guard let hero = hero(runs: runs, mine: mine, requested: snapshot.requested) else {
+            return GitHubPanelList(hero: nil, rows: [], more: 0)
+        }
         let rows = (runs.map { GitHubRow(id: "run:\($0.id)", mark: .running, title: $0.workflow, repo: $0.repo, url: $0.url) }
             + mine.map { GitHubRow(id: $0.id, mark: mark($0.checks?.state), title: "#\($0.number) \($0.title)", repo: $0.repo, url: $0.url) }
             + snapshot.requested.map { GitHubRow(id: "asked:\($0.id)", mark: .review, title: "#\($0.number) \($0.title)", repo: $0.repo, url: $0.url) })
-            .filter { $0.id != hero?.id }
-        let total = runs.count + max(snapshot.mineTotal, mine.count) + max(snapshot.requestedTotal, snapshot.requested.count)
-            - (hero == nil ? 0 : 1)
-        let limit = hero == nil ? rowsAlone : rowsUnderHero
-        guard total > limit else { return GitHubPanelList(hero: hero, rows: rows, more: 0) }
-        let shown = hero == nil ? limit - 1 : limit
-        return GitHubPanelList(hero: hero, rows: Array(rows.prefix(shown)), more: total - shown)
+            .filter { $0.id != hero.id }
+        let total = runs.count + max(snapshot.mineTotal, mine.count) + max(snapshot.requestedTotal, snapshot.requested.count) - 1
+        guard total > rowsUnderHero else { return GitHubPanelList(hero: hero, rows: rows, more: 0) }
+        return GitHubPanelList(hero: hero, rows: Array(rows.prefix(rowsUnderHero)), more: total - rowsUnderHero)
     }
 
     /// Running (the one that started first; one with no time goes last),

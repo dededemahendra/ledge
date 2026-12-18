@@ -41,9 +41,14 @@ public enum AgentPanelRows {
     /// A failure stays the hero this long.
     static let failedHeroWindow: TimeInterval = 600
 
-    /// While any session is waiting or working, the rows leave out done and idle ones (2026-10-23).
+    /// While any session is waiting or working, the rows leave out done and
+    /// idle ones (2026-10-23). With no hero there is nothing waiting,
+    /// recently failed, or working — idle and finished sessions sitting
+    /// there are not activity, so nothing is shown at all (2026-10-26).
     public static func card(_ sessions: [AgentSession], now: Date) -> AgentCard {
-        let hero = pickHero(sessions, now: now)
+        guard let hero = pickHero(sessions, now: now) else {
+            return AgentCard(hero: nil, rows: [])
+        }
         let live = sessions.contains {
             switch $0.state {
             case .waiting, .working: true
@@ -51,7 +56,7 @@ public enum AgentPanelRows {
             }
         }
         let rest = sessions.filter { s in
-            if s.id == hero?.id { return false }
+            if s.id == hero.id { return false }
             if live {
                 switch s.state {
                 case .finished, .idle: return false

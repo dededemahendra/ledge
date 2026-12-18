@@ -194,8 +194,7 @@ private func comment(_ id: String, _ who: String) -> GitHubComment {
     #expect(review.hero?.id == "asked:PR_9" && review.rows.map(\.id) == ["PR_1"])
 
     let quiet = GitHubPanelRows.make(snap(0, mine: (1...7).map { pr("PR_\($0)", number: $0, checks: .passed) }))
-    #expect(quiet.hero == nil && quiet.rows.count == 4 && quiet.more == 3, "alone: four rows and the rest counted")
-    #expect(quiet.rows.first?.mark == .passed && quiet.rows.first?.title == "#1 update notice")
+    #expect(quiet.hero == nil && quiet.rows.isEmpty && quiet.more == 0, "all green, nothing running or asked: no activity, nothing shown")
     #expect(GitHubPanelRows.make(snap(0)).hero == nil && GitHubPanelRows.make(snap(0)).rows.isEmpty)
 }
 

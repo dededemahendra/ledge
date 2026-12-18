@@ -75,7 +75,7 @@ private func session(_ state: AgentSession.State, id: String, since: Date = t0, 
         session(.idle, id: "i"), session(.finished(took: 5), id: "d"),
     ], now: at(10))
     #expect(card.hero == nil)
-    #expect(card.rows.count == 2)
+    #expect(card.rows.isEmpty, "idle and finished sessions sitting there are not activity")
 }
 
 @Test func rowsAreGroupedAndOrderedWithTheirMarks() {
@@ -100,16 +100,14 @@ private func session(_ state: AgentSession.State, id: String, since: Date = t0, 
     #expect(card.rows[3].mark == .failed(reason: "Rate limited", at: at(2000)))
 }
 
-@Test func doneAndIdleRowsAppearOnceNothingIsLive() {
+@Test func aStaleFailureWithNothingElseLiveIsNoActivityEither() {
     let card = AgentPanelRows.card([
         session(.idle, id: "i1", last: at(90)),
         session(.finished(took: 9), id: "d1", since: at(60), last: at(60)),
         session(.failed(reason: "rate_limit"), id: "f1", since: at(2000), last: at(2000)),
     ], now: at(3000))
     #expect(card.hero == nil)
-    #expect(card.rows.map(\.id) == ["f1", "d1", "i1"])
-    #expect(card.rows[1].mark == .done(took: 9, at: at(60)))
-    #expect(card.rows[2].mark == .idle)
+    #expect(card.rows.isEmpty, "a failure past the window is stale, not activity, same as done and idle")
 }
 
 @Test func whileOneWorksDoneAndIdleAreHidden() {
@@ -148,6 +146,13 @@ private func session(_ state: AgentSession.State, id: String, since: Date = t0, 
 }
 
 @Test func aDoneRowWithoutALengthCarriesNone() {
-    let card = AgentPanelRows.card([session(.finished(took: nil), id: "d", since: at(60))], now: at(100))
+    // Alone, a finished session is no activity and not shown (2026-10-26);
+    // paired with a recent-failure hero (which does not mark anything
+    // "live") it still surfaces as context.
+    let card = AgentPanelRows.card([
+        session(.failed(reason: "rate_limit"), id: "f", since: at(90)),
+        session(.finished(took: nil), id: "d", since: at(60)),
+    ], now: at(100))
+    #expect(card.hero?.id == "f")
     #expect(card.rows.map(\.mark) == [.done(took: nil, at: at(60))])
 }

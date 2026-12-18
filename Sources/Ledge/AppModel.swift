@@ -507,18 +507,20 @@ final class AppModel {
         let sessions = agents.sessions.sessions
         if settings.agentsEnabled, !presenter.isLocked, !sessions.isEmpty {
             let card = AgentPanelRows.card(sessions, now: Date())
-            data = AgentPanelData(
-                hero: card.hero.map { hero in
-                    AgentPanelData.Hero(
-                        id: hero.id, kind: Self.agentHeroKind(hero.kind), name: hero.name,
-                        icon: hero.host.flatMap(agentIcon(for:)), detail: hero.detail,
-                        isCommand: hero.isCommand, since: hero.since, url: agentURL(hero.id)
-                    )
-                },
-                rows: card.rows.map { row in
-                    AgentPanelData.Row(id: row.id, name: row.name, mark: Self.agentMark(row.mark), url: agentURL(row.id))
-                }
-            )
+            if card.hero != nil || !card.rows.isEmpty {
+                data = AgentPanelData(
+                    hero: card.hero.map { hero in
+                        AgentPanelData.Hero(
+                            id: hero.id, kind: Self.agentHeroKind(hero.kind), name: hero.name,
+                            icon: hero.host.flatMap(agentIcon(for:)), detail: hero.detail,
+                            isCommand: hero.isCommand, since: hero.since, url: agentURL(hero.id)
+                        )
+                    },
+                    rows: card.rows.map { row in
+                        AgentPanelData.Row(id: row.id, name: row.name, mark: Self.agentMark(row.mark), url: agentURL(row.id))
+                    }
+                )
+            }
         }
         guard data != agentPanelShown else { return }
         agentPanelShown = data
