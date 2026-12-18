@@ -898,7 +898,9 @@ public struct NotchRootView: View {
             if controller.state == .expanded, controller.panel == .agents {
                 Color.clear
             } else {
-                AgentGlyph(color: AgentColors.orange, count: activity.badge)
+                AgentGlyph(color: AgentColors.orange, count: activity.badge,
+                           isRunning: activity.id == NotchController.agentRunActivityID,
+                           reduceMotion: controller.reduceMotion)
             }
         } else if let activity = controller.activities.first,
            let data = activity.artwork, let image = NSImage(data: data) {

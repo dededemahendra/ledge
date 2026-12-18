@@ -12,17 +12,28 @@ enum AgentColors {
 /// 2026-10-26, user's call: "claude real logo"), held still (the asterisk
 /// turned while one worked; the user's call the same day: "dont rotate the
 /// claude logo"), and the count of sessions it stands for when more than
-/// one, at its bottom trailing corner.
+/// one, at its bottom trailing corner. While an agent runs it breathes
+/// (2026-11-19, "make claude logo feel alive"): opacity and a faint glow
+/// on one slow sine, never a turn, which the user ruled out.
 struct AgentGlyph: View {
     let color: Color
     let count: Int?
     /// 13 pt in the ears; the round tab draws it a touch larger (2026-10-23).
     var size: CGFloat = 13
+    /// An agent is working: the mark breathes. Still otherwise.
+    var isRunning: Bool = false
+    var reduceMotion: Bool = false
+
+    /// One breath, in seconds: slow enough to read as calm work, not an alert.
+    static let breathPeriod: Double = 2.4
+    /// 0...1 along a sine, 0 at rest-dim, so a glyph that starts running
+    /// begins at its dimmest and swells, rather than jumping.
+    static func breath(at time: TimeInterval) -> Double {
+        (1 - cos(time / breathPeriod * 2 * .pi)) / 2
+    }
 
     var body: some View {
-        ClaudeMark()
-            .fill(color)
-            .frame(width: size, height: size)
+        mark
             .frame(width: size + 1, height: size + 1)
             .overlay(alignment: .bottomTrailing) {
                 if let count, count > 1 {
@@ -33,6 +44,26 @@ struct AgentGlyph: View {
                         .offset(x: 3, y: 3)
                 }
             }
+    }
+
+    @ViewBuilder private var mark: some View {
+        if isRunning, !reduceMotion {
+            // 30 fps is plenty for an opacity ramp this slow.
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                let t = Self.breath(at: context.date.timeIntervalSinceReferenceDate)
+                still
+                    .opacity(0.62 + 0.38 * t)
+                    .shadow(color: color.opacity(0.55 * t), radius: 3)
+            }
+        } else {
+            still
+        }
+    }
+
+    private var still: some View {
+        ClaudeMark()
+            .fill(color)
+            .frame(width: size, height: size)
     }
 }
 
@@ -192,7 +223,7 @@ struct AgentPanelView: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(AgentColors.failed)
         case .working:
-            AgentGlyph(color: AgentColors.orange, count: nil)
+            AgentGlyph(color: AgentColors.orange, count: nil, isRunning: true, reduceMotion: reduceMotion)
         }
     }
 
