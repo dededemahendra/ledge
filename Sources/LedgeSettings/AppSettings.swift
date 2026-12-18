@@ -62,6 +62,8 @@ public final class AppSettings {
         ("com.google.chrome", "Chrome"),
         ("company.thebrowser.browser", "Arc"),
         ("company.thebrowser.dia", "Dia"),
+        ("com.ardia.browser", "Ardia"),
+        ("dev.serafim.fast", "Yab"),
         ("org.mozilla.firefox", "Firefox"),
         ("com.microsoft.edgemac", "Edge"),
         ("com.brave.browser", "Brave"),

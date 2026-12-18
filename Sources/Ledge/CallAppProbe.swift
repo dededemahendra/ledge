@@ -13,6 +13,7 @@ enum CallAppProbe {
     private static let browsers: Set<String> = [
         "com.apple.Safari", "com.google.Chrome", "company.thebrowser.Browser", "company.thebrowser.dia",
         "com.microsoft.edgemac", "org.mozilla.firefox", "com.brave.Browser",
+        "com.ardia.browser", "dev.serafim.fast",
     ]
     private static let kept: Set<String> = [
         kAXWindowRole, kAXButtonRole, kAXMenuItemRole, kAXMenuBarItemRole, kAXCheckBoxRole, kAXMenuButtonRole,

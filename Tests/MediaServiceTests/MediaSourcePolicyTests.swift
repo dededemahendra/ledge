@@ -19,6 +19,8 @@ import Testing
     #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: "com.google.Chrome"))
     #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: "COM.APPLE.SAFARI"))
     #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: "company.thebrowser.dia"), "Dia")
+    #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: "com.ardia.browser"), "Ardia")
+    #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: "dev.serafim.fast"), "Yab")
     #expect(!MediaSourcePolicy.isBrowser(bundleIdentifier: "com.apple.music"))
     #expect(!MediaSourcePolicy.isBrowser(bundleIdentifier: nil))
 }

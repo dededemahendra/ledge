@@ -57,6 +57,7 @@ public enum CallMeetingMatcher {
         "com.apple.Safari", "com.google.Chrome", "company.thebrowser.Browser", "company.thebrowser.dia",
         "com.microsoft.edgemac", "org.mozilla.firefox", "com.brave.Browser", "com.operasoftware.Opera",
         "com.vivaldi.Vivaldi", "com.kagi.kagimacOS",
+        "com.ardia.browser", "dev.serafim.fast",
     ]
 
     /// Each service's own Mac apps, beyond the browsers.

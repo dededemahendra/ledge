@@ -28,6 +28,8 @@ public enum MediaSourcePolicy {
         "com.google.chrome",
         "company.thebrowser.browser",       // Arc
         "company.thebrowser.dia",           // Dia
+        "com.ardia.browser",                // Ardia
+        "dev.serafim.fast",                 // Yab
         "org.mozilla.firefox",
         "com.microsoft.edgemac",
         "com.brave.browser",
