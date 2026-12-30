@@ -53,7 +53,7 @@ struct GitHubSettings: View {
                     // pane redraws.
                     if model.githubNeedsToken || wantsToken || model.githubStatus == .signInAgain {
                         SettingsRow("Token", detail: "Needs the repo and read:org scopes.",
-                                    symbol: "key.fill", color: Color(nsColor: .systemYellow)) {
+                                    symbol: "key.fill") {
                             HStack(spacing: 8) {
                                 SecureField("Token", text: Binding(get: { token }, set: { token = $0 }))
                                     .labelsHidden()
@@ -73,22 +73,22 @@ struct GitHubSettings: View {
             }
             Section {
                 moment("Checks running",
-                       symbol: "circle.dotted", color: .systemYellow, \.githubChecksRunning, .githubRunning)
+                       symbol: "circle.dotted", \.githubChecksRunning, .githubRunning)
                 moment("Checks finished",
-                       symbol: "checkmark.circle.fill", color: .systemGreen, \.githubChecksFinished, .githubChecks)
+                       symbol: "checkmark.circle.fill", \.githubChecksFinished, .githubChecks)
                 moment("Reviews and comments",
-                       symbol: "bubble.left.fill", color: .systemOrange, \.githubReviews, .githubReviews)
+                       symbol: "bubble.left.fill", \.githubReviews, .githubReviews)
                 moment("Merges and closes",
-                       symbol: "arrow.triangle.merge", color: .systemPurple, \.githubMerges, .githubMerges)
+                       symbol: "arrow.triangle.merge", \.githubMerges, .githubMerges)
             } header: {
                 Text("Your pull requests")
             }
             .opacity(settings.githubConnected ? 1 : 0.55)
             Section {
                 moment("Review requests",
-                       symbol: "eye.fill", color: .systemBlue, \.githubReviewRequests, .githubRequests)
+                       symbol: "eye.fill", \.githubReviewRequests, .githubRequests)
                 moment("Your runs outside PRs",
-                       symbol: "play.circle.fill", color: .systemGray, \.githubMyRuns, .githubRuns)
+                       symbol: "play.circle.fill", \.githubMyRuns, .githubRuns)
             } header: {
                 Text("Around you")
             }
@@ -96,9 +96,9 @@ struct GitHubSettings: View {
         }
     }
 
-    private func moment(_ title: String, symbol: String, color: NSColor,
+    private func moment(_ title: String, symbol: String,
                         _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene) -> some View {
-        SettingsRow(title, symbol: symbol, color: Color(nsColor: color), scene: scene, director: director) {
+        SettingsRow(title, symbol: symbol, scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()
         }
@@ -112,11 +112,7 @@ struct GitHubWelcomeCard: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "arrow.triangle.branch")
-                .font(.system(size: 21, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(white: 0.22)))
+            SettingsIcon(symbol: "arrow.triangle.branch", size: 44)
             Text("Your pull requests on the island")
                 .font(.headline)
                 .padding(.top, 2)
@@ -191,11 +187,7 @@ struct GitHubAccountCard: View {
                 .frame(width: 34, height: 34)
                 .clipShape(Circle())
         } else {
-            Image(systemName: "arrow.triangle.branch")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Color(white: 0.22)))
+            SettingsIcon(symbol: "arrow.triangle.branch", size: 34)
         }
     }
 

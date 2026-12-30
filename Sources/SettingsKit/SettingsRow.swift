@@ -1,54 +1,28 @@
 import SwiftUI
 import AppKit
 
-/// A symbol on a rounded square: System Settings' own icon, for the sidebar
-/// and for every row (2026-10-22). Solid is a white symbol on the colour; dark
-/// (2026-12-16, the sidebar's) is the Mac's newer look: the symbol in its
-/// colour on a near-black tile with a hairline edge.
-public struct SettingsTile: View {
-    public enum Style: Sendable { case solid, dark }
-
+/// A settings icon, for the sidebar and for every row: hand-drawn since
+/// 2026-12-30, with no tile behind it. `symbol` is the SF Symbol it stands in
+/// for, shown itself if it has no drawing.
+public struct SettingsIcon: View {
     let symbol: String
-    let color: Color
     let size: CGFloat
-    let style: Style
-    let glyph: Color?
 
-    /// `glyph` is the symbol's colour on a dark tile when it should differ from
-    /// the tile's own (a dark-grey tile needs a light symbol); ignored when solid.
-    public init(symbol: String, color: Color, size: CGFloat = 24, style: Style = .solid, glyph: Color? = nil) {
+    public init(symbol: String, size: CGFloat = 24) {
         self.symbol = symbol
-        self.color = color
         self.size = size
-        self.style = style
-        self.glyph = glyph
     }
 
     public var body: some View {
-        ZStack {
-            switch style {
-            case .solid:
-                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
-                    .fill(color.gradient)
-                Image(systemName: symbol)
-                    .font(.system(size: size / 2, weight: .semibold))
-                    .foregroundStyle(.white)
-            case .dark:
-                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(white: 0.17), Color(white: 0.06)], startPoint: .top, endPoint: .bottom))
-                RoundedRectangle(cornerRadius: size / 4, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
-                // Every symbol is fitted into the same box, so a gear, a hand and
-                // an asterisk read as one size and weight.
-                Image(systemName: symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .fontWeight(.medium)
-                    .frame(width: size * 0.56, height: size * 0.56)
-                    .foregroundStyle(glyph ?? color)
-            }
+        if let doodle = Doodle.named(symbol) {
+            DoodleView(doodle: doodle, size: size)
+        } else {
+            Image(systemName: symbol)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.8, height: size * 0.8)
+                .frame(width: size, height: size)
         }
-        .frame(width: size, height: size)
     }
 }
 
@@ -95,12 +69,12 @@ public struct SettingsRow<Icon: View, Control: View>: View {
     }
 }
 
-extension SettingsRow where Icon == SettingsTile {
-    public init(_ title: String, detail: String? = nil, symbol: String, color: Color,
+extension SettingsRow where Icon == SettingsIcon {
+    public init(_ title: String, detail: String? = nil, symbol: String,
                 scene: PreviewScene? = nil, director: PreviewDirector? = nil,
                 @ViewBuilder control: () -> Control) {
         self.init(title, detail: detail, scene: scene, director: director,
-                  icon: { SettingsTile(symbol: symbol, color: color, size: 22) }, control: control)
+                  icon: { SettingsIcon(symbol: symbol, size: 22) }, control: control)
     }
 }
 

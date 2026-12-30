@@ -13,8 +13,6 @@ struct AgentSettings: View {
     private var _director: State<PreviewDirector>
     private var director: PreviewDirector { _director.wrappedValue }
 
-    private static let orange = Color(red: AgentNotice.orange.red, green: AgentNotice.orange.green, blue: AgentNotice.orange.blue)
-
     init(settings: AppSettings, model: AppModel) {
         self.settings = settings
         self.model = model
@@ -34,7 +32,7 @@ struct AgentSettings: View {
             Section {
                 SettingsRow("Show Claude Code sessions",
                             detail: "Adds hooks to ~/.claude/settings.json.",
-                            symbol: "asterisk", color: Self.orange) {
+                            symbol: "asterisk") {
                     Toggle("Show Claude Code sessions", isOn: Binding(
                         get: { settings.agentsEnabled },
                         set: { settings.agentsEnabled = $0 }
@@ -53,11 +51,11 @@ struct AgentSettings: View {
             }
             Section {
                 moment("Waiting for you",
-                       symbol: "hand.raised.fill", color: .systemYellow, \.agentWaiting, .agentWaiting)
+                       symbol: "hand.raised.fill", \.agentWaiting, .agentWaiting)
                 moment("Working",
-                       symbol: "asterisk", color: nil, \.agentWorking, .agentWorking)
+                       symbol: "asterisk", \.agentWorking, .agentWorking)
                 SettingsRow("Working looks like",
-                            symbol: "circle.dashed", color: Self.orange) {
+                            symbol: "circle.dashed") {
                     Picker("Working looks like", selection: Binding(
                         get: { settings.agentRunningStyle },
                         set: { style in
@@ -73,9 +71,9 @@ struct AgentSettings: View {
                     .fixedSize()
                 }
                 moment("Finished its turn",
-                       symbol: "checkmark.circle.fill", color: .systemGreen, \.agentFinished, .agentFinished)
+                       symbol: "checkmark.circle.fill", \.agentFinished, .agentFinished)
                 moment("Failed",
-                       symbol: "exclamationmark.triangle.fill", color: .systemRed, \.agentFailed, .agentFailed)
+                       symbol: "exclamationmark.triangle.fill", \.agentFailed, .agentFailed)
             } header: {
                 Text("Moments")
             }
@@ -111,9 +109,9 @@ struct AgentSettings: View {
     }
 
     /// `color` nil is Claude's orange.
-    private func moment(_ title: String, symbol: String, color: NSColor?,
+    private func moment(_ title: String, symbol: String,
                         _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene) -> some View {
-        SettingsRow(title, symbol: symbol, color: color.map { Color(nsColor: $0) } ?? Self.orange,
+        SettingsRow(title, symbol: symbol,
                     scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()

@@ -1,9 +1,32 @@
-// Draws the app icon (2026-09-30): the island, hanging from the top of a
-// dark rounded square, its two ear marks lit. Run `make icon` to regenerate
-// Resources/Ledge.icns; nothing here is hand-edited.
+// Draws the app icon (2026-12-30, hand-drawn at the user's call): a screen
+// on a near-black rounded square, traced in one cream marker line, the island
+// hanging from its top edge filled flat grey, a disc and a bar in its ears. Run `make icon` to regenerate Resources/Ledge.icns;
+// nothing there is hand-edited.
 import AppKit
 
 let size: CGFloat = 1024
+let cream = CGColor(red: 0.98, green: 0.976, blue: 0.96, alpha: 1)
+
+/// One smooth stroke through every point, as `Doodle.curve` has it.
+func curve(_ points: [CGPoint], closed: Bool = false) -> CGPath {
+    let n = points.count
+    func at(_ i: Int) -> CGPoint { closed ? points[(i + n) % n] : points[min(max(i, 0), n - 1)] }
+    let path = CGMutablePath()
+    path.move(to: points[0])
+    for i in 0..<(closed ? n : n - 1) {
+        let p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2)
+        path.addCurve(to: p2,
+                      control1: CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6),
+                      control2: CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6))
+    }
+    if closed { path.closeSubpath() }
+    return path
+}
+
+func points(_ flat: CGFloat...) -> [CGPoint] {
+    stride(from: 0, to: flat.count, by: 2).map { CGPoint(x: flat[$0], y: flat[$0 + 1]) }
+}
+
 let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
     guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
 
@@ -15,43 +38,48 @@ let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ 
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: 10), blur: 30, color: CGColor(gray: 0, alpha: 0.35))
     ctx.addPath(squarePath)
-    ctx.setFillColor(CGColor(gray: 0.08, alpha: 1))
+    ctx.setFillColor(CGColor(red: 0.08, green: 0.08, blue: 0.075, alpha: 1))
     ctx.fillPath()
     ctx.restoreGState()
 
-    // Body: slate at the top to near-black at the bottom, a screen at rest.
     ctx.saveGState()
     ctx.addPath(squarePath)
     ctx.clip()
-    let colors = [CGColor(red: 0.20, green: 0.22, blue: 0.29, alpha: 1), CGColor(red: 0.05, green: 0.05, blue: 0.07, alpha: 1)] as CFArray
-    let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
-    ctx.drawLinearGradient(gradient, start: CGPoint(x: square.midX, y: square.minY), end: CGPoint(x: square.midX, y: square.maxY), options: [])
-    // A soft top-left light.
-    let light = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                           colors: [CGColor(gray: 1, alpha: 0.10), CGColor(gray: 1, alpha: 0)] as CFArray, locations: [0, 1])!
-    ctx.drawRadialGradient(light, startCenter: CGPoint(x: square.minX + 180, y: square.minY + 120), startRadius: 0,
-                           endCenter: CGPoint(x: square.minX + 180, y: square.minY + 120), endRadius: 620, options: [])
-    // The island: black, hanging from the top edge, rounded below only.
-    let island = CGRect(x: square.midX - 250, y: square.minY, width: 500, height: 190)
-    let islandPath = CGMutablePath()
-    islandPath.move(to: CGPoint(x: island.minX, y: island.minY))
-    islandPath.addLine(to: CGPoint(x: island.maxX, y: island.minY))
-    islandPath.addLine(to: CGPoint(x: island.maxX, y: island.maxY - 70))
-    islandPath.addArc(tangent1End: CGPoint(x: island.maxX, y: island.maxY), tangent2End: CGPoint(x: island.maxX - 70, y: island.maxY), radius: 70)
-    islandPath.addLine(to: CGPoint(x: island.minX + 70, y: island.maxY))
-    islandPath.addArc(tangent1End: CGPoint(x: island.minX, y: island.maxY), tangent2End: CGPoint(x: island.minX, y: island.maxY - 70), radius: 70)
-    islandPath.closeSubpath()
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: 8), blur: 24, color: CGColor(gray: 0, alpha: 0.55))
-    ctx.addPath(islandPath)
-    ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+    ctx.setLineCap(.round)
+    ctx.setLineJoin(.round)
+    ctx.setStrokeColor(cream)
+    ctx.setLineWidth(40)
+
+    // The island first, so the screen's own line runs over its top edge.
+    let island = curve(points(322, 312, 325, 414, 338, 468, 384, 493, 512, 499, 642, 491, 688, 465, 700, 412, 702, 308))
+    ctx.addPath(island)
+    ctx.setFillColor(CGColor(red: 0.36, green: 0.355, blue: 0.34, alpha: 1))
     ctx.fillPath()
-    ctx.restoreGState()
-    // The ears: a glyph-sized disc left, a value-sized bar right.
-    ctx.setFillColor(CGColor(gray: 1, alpha: 0.92))
-    ctx.fillEllipse(in: CGRect(x: island.minX + 74, y: island.midY - 34, width: 68, height: 68))
-    ctx.addPath(CGPath(roundedRect: CGRect(x: island.maxX - 74 - 150, y: island.midY - 20, width: 150, height: 40), cornerWidth: 20, cornerHeight: 20, transform: nil))
+    ctx.addPath(island)
+    ctx.strokePath()
+
+    // The screen: four bowed sides, round corners, none quite square.
+    let screen = CGMutablePath()
+    screen.move(to: CGPoint(x: 268, y: 314))
+    screen.addQuadCurve(to: CGPoint(x: 758, y: 308), control: CGPoint(x: 512, y: 300))
+    screen.addQuadCurve(to: CGPoint(x: 826, y: 378), control: CGPoint(x: 828, y: 306))
+    screen.addQuadCurve(to: CGPoint(x: 822, y: 650), control: CGPoint(x: 816, y: 512))
+    screen.addQuadCurve(to: CGPoint(x: 752, y: 720), control: CGPoint(x: 824, y: 722))
+    screen.addQuadCurve(to: CGPoint(x: 270, y: 724), control: CGPoint(x: 512, y: 712))
+    screen.addQuadCurve(to: CGPoint(x: 200, y: 654), control: CGPoint(x: 198, y: 726))
+    screen.addQuadCurve(to: CGPoint(x: 198, y: 382), control: CGPoint(x: 208, y: 512))
+    screen.addQuadCurve(to: CGPoint(x: 268, y: 314), control: CGPoint(x: 196, y: 312))
+    screen.closeSubpath()
+    ctx.addPath(screen)
+    ctx.strokePath()
+
+    // The ears: a glyph-sized disc left, a value-sized bar right, both solid.
+    ctx.setFillColor(cream)
+    ctx.addPath(curve(points(440, 405, 430, 429, 407, 437, 384, 426, 375, 403, 386, 380, 409, 372, 431, 382), closed: true))
     ctx.fillPath()
+    ctx.setLineWidth(38)
+    ctx.addPath(curve(points(552, 406, 594, 401, 636, 405)))
+    ctx.strokePath()
     ctx.restoreGState()
     return true
 }

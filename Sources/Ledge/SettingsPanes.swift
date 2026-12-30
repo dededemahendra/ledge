@@ -29,14 +29,14 @@ struct GeneralSettings: View {
             }
             Section {
                 SettingsRow("Launch at login",
-                            symbol: "power", color: Color(nsColor: .systemGray)) {
+                            symbol: "power") {
                     Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                         .labelsHidden()
                 }
             }
             Section {
                 SettingsRow("Open the island on hover",
-                            symbol: "cursorarrow.rays", color: Color(nsColor: .systemBlue), scene: .hoverCard, director: director) {
+                            symbol: "cursorarrow.rays", scene: .hoverCard, director: director) {
                     Picker("Open the island on hover", selection: Binding(
                         get: { settings.hoverDwell },
                         set: { seconds in
@@ -53,7 +53,7 @@ struct GeneralSettings: View {
                     .fixedSize()
                 }
                 SettingsRow("Song title on track change",
-                            symbol: "music.note", color: Color(nsColor: .systemPink), scene: .songCaption, director: director) {
+                            symbol: "music.note", scene: .songCaption, director: director) {
                     Toggle("Song title on track change",
                            isOn: playing(\.showsSongCaption, .songCaption, settings: settings, director: director))
                         .labelsHidden()
@@ -61,7 +61,7 @@ struct GeneralSettings: View {
             }
             Section {
                 SettingsRow("Check for updates",
-                            symbol: "arrow.down.circle.fill", color: Color(nsColor: .systemGreen), scene: .update, director: director) {
+                            symbol: "arrow.down.circle.fill", scene: .update, director: director) {
                     Toggle("Check for updates", isOn: playing(\.checksForUpdates, .update, settings: settings, director: director))
                         .labelsHidden()
                 }
@@ -95,9 +95,9 @@ struct IslandSettings: View {
             }
             Section {
                 row("Volume and brightness",
-                    "speaker.wave.2.fill", .systemBlue, \.showsVolumeBrightness, .volume)
+                    "speaker.wave.2.fill", \.showsVolumeBrightness, .volume)
                 row("Caps Lock",
-                    "capslock.fill", .systemTeal, \.showsCapsLock, .capsLock)
+                    "capslock.fill", \.showsCapsLock, .capsLock)
             } header: {
                 Text("Keys")
             } footer: {
@@ -105,16 +105,16 @@ struct IslandSettings: View {
             }
             Section {
                 row("Battery and charging",
-                    "battery.100percent.bolt", .systemGreen, \.showsBattery, .battery)
+                    "battery.100percent.bolt", \.showsBattery, .battery)
                 row("Headphones and speakers",
-                    "headphones", .systemPurple, \.showsDevices, .headphones)
+                    "headphones", \.showsDevices, .headphones)
                 row("Focus",
-                    "moon.fill", .systemIndigo, \.showsFocus, .focus)
+                    "moon.fill", \.showsFocus, .focus)
                 row("Clock timers and stopwatch",
-                    "timer", .systemOrange, \.showsClockTimers, .timer)
+                    "timer", \.showsClockTimers, .timer)
                 row("Calls",
-                    "phone.fill", .systemGreen, \.showsCalls, .call)
-                row("Long commands", "terminal", .systemGray, \.showsLongCommands, .longCommand,
+                    "phone.fill", \.showsCalls, .call)
+                row("Long commands", "terminal", \.showsLongCommands, .longCommand,
                     detail: model.longCommandsProblem)
             } header: {
                 Text("What happens on the Mac")
@@ -145,7 +145,7 @@ struct IslandSettings: View {
             }
             Section {
                 row("Live Activities",
-                    "iphone", .systemGray, \.showsLiveActivities, .liveActivity)
+                    "iphone", \.showsLiveActivities, .liveActivity)
             } header: {
                 Text("From the iPhone")
             } footer: {
@@ -153,15 +153,15 @@ struct IslandSettings: View {
             }
             Section {
                 row("Calendar events",
-                    "calendar", .systemRed, \.showsCalendarEvents, .meeting)
+                    "calendar", \.showsCalendarEvents, .meeting)
                 row("Reminders with a time",
-                    "checklist", .systemOrange, \.showsReminders, .reminder)
+                    "checklist", \.showsReminders, .reminder)
             } header: {
                 Text("Coming up")
             }
             Section {
                 row("Show on the lock screen",
-                    "lock.fill", .systemGray, \.showsOnLockScreen, .lockScreen)
+                    "lock.fill", \.showsOnLockScreen, .lockScreen)
             } header: {
                 Text("Lock screen")
             } footer: {
@@ -176,10 +176,10 @@ struct IslandSettings: View {
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
 
-    private func row(_ title: String, _ symbol: String, _ color: NSColor,
+    private func row(_ title: String, _ symbol: String,
                      _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>, _ scene: PreviewScene,
                      detail: String? = nil) -> some View {
-        SettingsRow(title, detail: detail, symbol: symbol, color: Color(nsColor: color), scene: scene, director: director) {
+        SettingsRow(title, detail: detail, symbol: symbol, scene: scene, director: director) {
             Toggle(title, isOn: playing(keyPath, scene, settings: settings, director: director))
                 .labelsHidden()
         }
@@ -206,13 +206,11 @@ struct MediaSettings: View {
                     .asPaneHeader()
             }
             Section {
-                SettingsRow("Audio visualizer", detail: model.audioVisualizerStatus, symbol: "waveform",
-                            color: Color(nsColor: .systemPink), scene: .nowPlaying, director: director) {
+                SettingsRow("Audio visualizer", detail: model.audioVisualizerStatus, symbol: "waveform", scene: .nowPlaying, director: director) {
                     Toggle("Audio visualizer", isOn: playing(\.showsAudioVisualizer, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
-                SettingsRow("Creature in the ear", symbol: "pawprint.fill",
-                            color: Color(nsColor: .systemOrange), scene: .nowPlaying, director: director) {
+                SettingsRow("Creature in the ear", symbol: "pawprint.fill", scene: .nowPlaying, director: director) {
                     Toggle("Creature in the ear", isOn: playing(\.showsCreature, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
@@ -270,7 +268,7 @@ struct AppIcon: View {
                 .interpolation(.high)
                 .frame(width: 22, height: 22)
         } else {
-            SettingsTile(symbol: "music.note", color: Color(nsColor: .systemGray), size: 22)
+            SettingsIcon(symbol: "music.note", size: 22)
         }
     }
 }
@@ -299,7 +297,7 @@ struct CalendarSettings: View {
             }
             Section {
                 SettingsRow("Remind me before an event",
-                            symbol: "bell.badge.fill", color: Color(nsColor: .systemRed), scene: .meeting, director: director) {
+                            symbol: "bell.badge.fill", scene: .meeting, director: director) {
                     Picker("Remind me before an event", selection: Binding(
                         get: { settings.calendarLeadMinutes },
                         set: { minutes in
@@ -447,8 +445,7 @@ struct PermissionsSettings: View {
                 }
                 Section {
                     ForEach(model.permissionRows) { row in
-                        let look = Self.look(row.id)
-                        SettingsRow(row.name, detail: row.detail, symbol: look.symbol, color: Color(nsColor: look.color)) {
+                        SettingsRow(row.name, detail: row.detail, symbol: Self.symbol(row.id)) {
                             HStack(spacing: 8) {
                                 StatusPill(isOn: row.isGranted)
                                 if !row.isGranted, let url = row.settingsURL {
@@ -462,14 +459,14 @@ struct PermissionsSettings: View {
         }
     }
 
-    /// Each permission's tile (2026-10-22).
-    static func look(_ id: String) -> (symbol: String, color: NSColor) {
+    /// Each permission's icon (2026-10-22).
+    static func symbol(_ id: String) -> String {
         switch id {
-        case "ax":     return ("accessibility", .systemBlue)
-        case "cal":    return ("calendar", .systemRed)
-        case "fda":    return ("externaldrive.fill", .systemGray)
-        case "screen": return ("rectangle.dashed.badge.record", .systemPurple)
-        default:       return ("lock.fill", .systemGray)
+        case "ax":     return "accessibility"
+        case "cal":    return "calendar"
+        case "fda":    return "externaldrive.fill"
+        case "screen": return "rectangle.dashed.badge.record"
+        default:       return "lock.fill"
         }
     }
 }
@@ -505,11 +502,11 @@ struct AboutSettings: View {
             }
             Section {
                 SettingsRow("Latest release",
-                            symbol: "arrow.down.circle.fill", color: Color(nsColor: .systemGreen)) {
+                            symbol: "arrow.down.circle.fill") {
                     Button("Open") { open("https://github.com/dededemahendra/ledge/releases/latest") }
                 }
                 SettingsRow("Source code", detail: "github.com/dededemahendra/ledge",
-                            symbol: "chevron.left.forwardslash.chevron.right", color: Color(nsColor: .systemGray)) {
+                            symbol: "chevron.left.forwardslash.chevron.right") {
                     Button("Open") { open("https://github.com/dededemahendra/ledge") }
                 }
             }
@@ -529,7 +526,7 @@ struct UpdateRow: View {
     var body: some View {
         let status = model.updateStatus
         SettingsRow(Self.title(status), detail: Self.detail(status),
-                    symbol: "arrow.down.circle.fill", color: Color(nsColor: .systemGreen)) {
+                    symbol: "arrow.down.circle.fill") {
             switch status {
             case .available(let release, _):
                 Button("Download") { NSWorkspace.shared.open(release.pageURL) }

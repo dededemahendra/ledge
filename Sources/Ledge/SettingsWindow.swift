@@ -5,7 +5,7 @@ import CalendarService
 import SettingsKit
 
 /// The Settings window (2026-09-30), in System Settings' idiom: a sidebar
-/// of sections with coloured icon tiles, grouped forms on the right. One
+/// of sections with hand-drawn icons, grouped forms on the right. One
 /// window, kept around once made; the menu's "Settings…" shows it.
 /// Which pane is showing; shared by the window and the sidebar so the
 /// pane can be chosen from outside (a deep link, the debug snapshot).
@@ -127,16 +127,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The symbol's colour on the sidebar's dark tile (2026-12-16): the section's
-    /// own, except where that is itself dark, which would vanish.
-    var glyph: Color {
-        switch self {
-        case .general, .about: return Color(white: 0.78)
-        case .github:          return .white
-        default:               return tile
-        }
-    }
-
     /// Words for what is inside, so the sidebar's search finds it.
     var keywords: [String] {
         switch self {
@@ -148,19 +138,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .agents:      return ["claude", "session", "spinner", "logo"]
         case .permissions: return ["privacy", "access"]
         case .about:       return ["version", "update"]
-        }
-    }
-
-    var tile: Color {
-        switch self {
-        case .general:     return Color(nsColor: .systemGray)
-        case .island:      return Color(nsColor: .systemBlue)
-        case .media:       return Color(nsColor: .systemPink)
-        case .calendar:    return Color(nsColor: .systemRed)
-        case .github:      return Color(white: 0.2)
-        case .agents:      return Color(red: 0.851, green: 0.467, blue: 0.341)
-        case .permissions: return Color(nsColor: .systemGreen)
-        case .about:       return Color(nsColor: .systemGray)
         }
     }
 }
@@ -205,7 +182,7 @@ struct SettingsView: View {
                                 Label {
                                     Text(section.title)
                                 } icon: {
-                                    SettingsTile(symbol: section.symbol, color: section.tile, size: 24, style: .dark, glyph: section.glyph)
+                                    SettingsIcon(symbol: section.symbol)
                                 }
                                 .badge(badge(for: section, issues: issueCount))
                                 .tag(section)
