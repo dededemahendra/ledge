@@ -900,10 +900,11 @@ public struct NotchRootView: View {
             } else {
                 switch AgentGlyph.visual(forActivity: activity.id, spinner: controller.agentRunsAsSpinner) {
                 case .spinner:
-                    GitHubRunRing(color: AgentColors.orange, count: activity.badge, reduceMotion: controller.reduceMotion)
+                    GitHubRunRing(color: activity.agentColor, count: activity.badge, reduceMotion: controller.reduceMotion)
                 case .logo:
-                    AgentGlyph(color: AgentColors.orange, count: activity.badge,
+                    AgentGlyph(color: activity.agentColor, count: activity.badge,
                                isRunning: activity.id == NotchController.agentRunActivityID,
+                               isClaude: activity.isClaude,
                                reduceMotion: controller.reduceMotion)
                 }
             }

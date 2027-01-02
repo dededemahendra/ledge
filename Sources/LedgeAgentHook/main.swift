@@ -57,10 +57,12 @@ if (CommandLine.arguments[0] as NSString).lastPathComponent == "ledge" {
 // stays on the line. Claude shows its own dialog meanwhile, and whichever is
 // answered first counts. No answer prints nothing, which decides nothing.
 let asks = CommandLine.arguments.count > 1 && CommandLine.arguments[1] == "ask"
+// Codex's hooks (2027-01-02) send the same JSON and say whose it is.
+let kind = CommandLine.arguments.count > 1 ? AgentKind(rawValue: CommandLine.arguments[1]) ?? .claude : .claude
 
 let input = FileHandle.standardInput.readDataToEndOfFile()
 if let message = AgentTrim.message(hookJSON: input, environment: ProcessInfo.processInfo.environment,
-                                   stamp: stamp, pids: AgentProcess.parentChain(from: me), asks: asks),
+                                   stamp: stamp, pids: AgentProcess.parentChain(from: me), asks: asks, kind: kind),
    let line = AgentTrim.line(message) {
     if message.ask != nil {
         let parent = getppid()

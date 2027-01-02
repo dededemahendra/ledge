@@ -50,7 +50,11 @@ public struct AgentPanelData: Sendable, Equatable {
         public let mark: Mark
         public let url: URL
 
-        public init(id: String, name: String, mark: Mark, url: URL) {
+        /// False for another agent's session (2027-01-02).
+        public let isClaude: Bool
+
+        public init(id: String, name: String, mark: Mark, url: URL, isClaude: Bool = true) {
+            self.isClaude = isClaude
             self.id = id
             self.name = name
             self.mark = mark

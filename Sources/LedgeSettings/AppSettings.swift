@@ -35,6 +35,7 @@ public final class AppSettings {
         public static let githubActions = "githubActions"
         public static let githubMyRuns = "githubMyRuns"
         public static let agentsEnabled = "agentsEnabled"
+        public static let codexEnabled = "codexEnabled"
         public static let agentWaiting = "agentWaiting"
         public static let agentFinished = "agentFinished"
         public static let agentWorking = "agentWorking"
@@ -139,6 +140,10 @@ public final class AppSettings {
     /// Claude Code sessions on the island (2026-10-23): off until the user
     /// switches it on, which puts Ledge's hooks into Claude's settings.
     public var agentsEnabled: Bool { didSet { save(agentsEnabled, Key.agentsEnabled) } }
+    /// Codex's sessions too (2027-01-02): off until the user switches it on,
+    /// which edits `~/.codex/hooks.json`.
+    public var codexEnabled: Bool { didSet { save(codexEnabled, Key.codexEnabled) } }
+    public var followsAgents: Bool { agentsEnabled || codexEnabled }
     /// The moments the island tells, each on by default.
     public var agentWaiting: Bool { didSet { save(agentWaiting, Key.agentWaiting) } }
     public var agentFinished: Bool { didSet { save(agentFinished, Key.agentFinished) } }
@@ -215,6 +220,7 @@ public final class AppSettings {
         githubActions = defaults.object(forKey: Key.githubActions) as? Bool ?? false
         githubMyRuns = defaults.object(forKey: Key.githubMyRuns) as? Bool ?? true
         agentsEnabled = defaults.object(forKey: Key.agentsEnabled) as? Bool ?? false
+        codexEnabled = defaults.object(forKey: Key.codexEnabled) as? Bool ?? false
         agentWaiting = defaults.object(forKey: Key.agentWaiting) as? Bool ?? true
         agentFinished = defaults.object(forKey: Key.agentFinished) as? Bool ?? true
         agentWorking = defaults.object(forKey: Key.agentWorking) as? Bool ?? true

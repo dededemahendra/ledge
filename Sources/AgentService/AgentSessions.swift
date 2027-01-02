@@ -45,6 +45,7 @@ public struct AgentSession: Sendable, Equatable, Identifiable {
     public var action: String?
     /// True when `action` is a shell command, which is drawn monospaced.
     public var actionIsCommand: Bool
+    public internal(set) var kind = AgentKind.claude
     /// The subagent whose ask the session waits on; nil is the main thread.
     var waitingAgent: String?
 
@@ -109,7 +110,7 @@ public struct AgentSessions: Sendable, Equatable {
     ]
     private static let handled: Set<String> = [
         "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
-        "PermissionRequest", "Notification", "Stop", "StopFailure",
+        "PermissionRequest", "Notification", "Stop", "StopFailure", "Interrupt",
     ]
 
     public init() {}
@@ -139,6 +140,7 @@ public struct AgentSessions: Sendable, Equatable {
                                    turnStart: nil, lastStamp: message.stamp, lastEvent: now)
         }
 
+        session.kind = message.kind ?? .claude
         session.lastStamp = message.stamp
         session.lastEvent = now
         if let transcript = message.transcript { session.transcript = transcript }
@@ -191,6 +193,11 @@ public struct AgentSessions: Sendable, Equatable {
             work(&session, now: now)
         }
         sessions[i] = session
+    }
+
+    /// Forgets every session of an agent that was switched off (2027-01-02).
+    mutating func forget(_ kind: AgentKind) {
+        sessions.removeAll { $0.kind == kind }
     }
 
     public mutating func processExited(_ pid: Int32) {
@@ -273,6 +280,10 @@ public struct AgentSessions: Sendable, Equatable {
             s.turnStart = nil
             clearAction(&s)
             return { .finished($0) }
+        case "Interrupt":
+            set(&s, .idle, now: now)
+            s.turnStart = nil
+            clearAction(&s)
         case "StopFailure":
             switch s.state {
             case .finished, .failed: return nil
@@ -294,7 +305,7 @@ public struct AgentSessions: Sendable, Equatable {
         case "AskUserQuestion": kind = .question(m.summary)
         case "ExitPlanMode": kind = .plan
         default:
-            let tool = m.tool ?? "Claude"
+            let tool = m.tool ?? (m.kind ?? .claude).name
             kind = .permission(m.summary.map { tool + ": " + $0 } ?? tool)
         }
         return enter(&s, .waiting(kind), agent: m.agent, now: now)

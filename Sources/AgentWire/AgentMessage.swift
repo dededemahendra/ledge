@@ -1,5 +1,12 @@
 import Foundation
 
+/// Whose session it is (2027-01-02).
+public enum AgentKind: String, Codable, CaseIterable, Sendable {
+    case claude, codex
+
+    public var name: String { self == .claude ? "Claude" : "Codex" }
+}
+
 /// One line from a Claude Code hook to the app (2026-10-23). Foundation only,
 /// because the helper that sends it links this library too.
 public struct AgentMessage: Codable, Sendable, Equatable {
@@ -22,6 +29,8 @@ public struct AgentMessage: Codable, Sendable, Equatable {
     /// The whole permission ask, when the card can show it and the helper is
     /// waiting for an answer (2027-01-02).
     public var ask: String?
+    /// Nil is Claude, as every line was before 2027-01-02.
+    public var kind: AgentKind?
     /// The helper process's start, from the kernel, in microseconds since 1970.
     public var stamp: Int64
     /// The helper's parents, nearest first.

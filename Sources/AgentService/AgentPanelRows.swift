@@ -1,4 +1,5 @@
 import Foundation
+import AgentWire
 import CallService
 
 /// The card's lead session (2026-10-23): the one most worth a look.
@@ -31,6 +32,7 @@ public struct AgentRow: Sendable, Equatable, Identifiable {
     public let name: String
     public let host: CallAppInfo?
     public let mark: Mark
+    public var kind = AgentKind.claude
 }
 
 public struct AgentCard: Sendable, Equatable {
@@ -130,6 +132,6 @@ public enum AgentPanelRows {
         case .failed(let r): mark = .failed(reason: AgentNotice.reason(r), at: s.stateSince)
         case .idle: mark = .idle
         }
-        return AgentRow(id: s.id, name: s.name, host: s.host, mark: mark)
+        return AgentRow(id: s.id, name: s.name, host: s.host, mark: mark, kind: s.kind)
     }
 }

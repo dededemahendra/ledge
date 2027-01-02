@@ -2,8 +2,15 @@ import Foundation
 import Darwin
 import AgentWire
 
-/// Ledge's hook entries in Claude Code's settings.json.
+/// Ledge's hook entries in Claude Code's settings.json, and, in the same shape,
+/// in Codex's hooks.json (2027-01-02).
 public enum AgentHooks {
+    /// Codex has no failure or notification events; Esc is its own.
+    static let codexEvents: [String] = [
+        "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "Stop", "Interrupt", "SessionEnd",
+    ]
+    static func events(for kind: AgentKind) -> [String] { kind == .claude ? events : codexEvents }
+
     public static let events: [String] = [
         "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
         "PermissionRequest", "Notification", "Stop", "StopFailure", "SessionEnd",
@@ -26,31 +33,38 @@ public enum AgentHooks {
     }
 
     /// What `event`'s hook runs.
-    private static func command(event: String, helper: String, answers: Bool) -> String {
-        answers && event == "PermissionRequest" ? askCommand(helper: helper) : command(helper: helper)
+    private static func command(event: String, helper: String, answers: Bool, kind: AgentKind) -> String {
+        if kind == .codex {
+            let quoted = "'" + helper.replacingOccurrences(of: "'", with: "'\\''") + "'"
+            return "[ -x \(quoted) ] && \(quoted) codex || true"
+        }
+        return answers && event == "PermissionRequest" ? askCommand(helper: helper) : command(helper: helper)
     }
 
     /// Every `hooks` an object, and every copy of each of the ten events in it a list (2026-10-23).
     /// Anything else is someone's content Ledge can't read, and it is left alone.
-    public static func hasExpectedShape(_ settings: OrderedJSON) -> Bool {
+    public static func hasExpectedShape(_ settings: OrderedJSON, kind: AgentKind = .claude) -> Bool {
         guard case .object(let top) = settings else { return true }
         for member in top where member.key == "hooks" {
             guard case .object(let evs) = member.value else { return false }
-            for ev in evs where events.contains(ev.key) {
+            for ev in evs where events(for: kind).contains(ev.key) {
                 guard case .array = ev.value else { return false }
             }
         }
         return true
     }
 
-    private static func ledgeGroup(event: String, helper: String, answers: Bool) -> OrderedJSON {
+    private static func ledgeGroup(event: String, helper: String, answers: Bool, kind: AgentKind) -> OrderedJSON {
         var parts: [(key: String, value: OrderedJSON)] = [
             (key: "type", value: .string("command")),
-            (key: "command", value: .string(command(event: event, helper: helper, answers: answers))),
+            (key: "command", value: .string(command(event: event, helper: helper, answers: answers, kind: kind))),
         ]
         // An async hook can't decide; Claude's own dialog doesn't wait for a
         // synchronous one (tried 2027-01-02).
-        if answers, event == "PermissionRequest" {
+        if kind == .codex {
+            // The helper is done in milliseconds; Codex allows its last hooks three seconds.
+            parts.append((key: "timeout", value: .number("3")))
+        } else if answers, event == "PermissionRequest" {
             parts.append((key: "timeout", value: .number("\(AgentAsk.hookTimeout)")))
         } else {
             parts += [(key: "async", value: .bool(true)), (key: "timeout", value: .number("5"))]
@@ -87,8 +101,8 @@ public enum AgentHooks {
 
     /// Takes Ledge's hooks out of every group of every event, then the groups, events and
     /// `hooks` that became empty because of it.
-    public static func removing(from settings: OrderedJSON) -> OrderedJSON {
-        guard hasExpectedShape(settings), case .object(var top) = settings,
+    public static func removing(from settings: OrderedJSON, kind: AgentKind = .claude) -> OrderedJSON {
+        guard hasExpectedShape(settings, kind: kind), case .object(var top) = settings,
               let hi = top.lastIndex(where: { $0.key == "hooks" }),
               case .object(let events) = top[hi].value else { return settings }
         var newEvents: [(key: String, value: OrderedJSON)] = []
@@ -118,8 +132,10 @@ public enum AgentHooks {
 
     /// Ledge's group keeps its place when it is alone in its group; otherwise it goes last.
     /// Settings of an unexpected shape come back unchanged.
-    public static func installing(into settings: OrderedJSON, helper: String, answers: Bool = false) -> OrderedJSON {
-        guard hasExpectedShape(settings), case .object(var top) = settings else { return settings }
+    public static func installing(into settings: OrderedJSON, helper: String, answers: Bool = false,
+                                  kind: AgentKind = .claude) -> OrderedJSON {
+        let events = events(for: kind)
+        guard hasExpectedShape(settings, kind: kind), case .object(var top) = settings else { return settings }
         var hooksIndex = top.lastIndex { $0.key == "hooks" }
         if hooksIndex == nil {
             top.append((key: "hooks", value: .object([])))
@@ -138,7 +154,7 @@ public enum AgentHooks {
         evs = rebuilt
 
         for event in events {
-            let group = ledgeGroup(event: event, helper: helper, answers: answers)
+            let group = ledgeGroup(event: event, helper: helper, answers: answers, kind: kind)
             guard let ei = evs.lastIndex(where: { $0.key == event }) else {
                 evs.append((key: event, value: .array([group])))
                 continue
@@ -159,9 +175,9 @@ public enum AgentHooks {
     }
 
     /// Ledge's entries are there for all ten events and point at `helper`.
-    public static func isInstalled(in settings: OrderedJSON, helper: String, answers: Bool = false) -> Bool {
-        events.allSatisfy { event in
-            let want = command(event: event, helper: helper, answers: answers)
+    public static func isInstalled(in settings: OrderedJSON, helper: String, answers: Bool = false, kind: AgentKind = .claude) -> Bool {
+        events(for: kind).allSatisfy { event in
+            let want = command(event: event, helper: helper, answers: answers, kind: kind)
             guard case .array(let groups)? = settings["hooks"]?[event] else { return false }
             return groups.contains { group in
                 guard case .array(let hooks)? = group["hooks"] else { return false }
@@ -184,12 +200,21 @@ public struct AgentSettingsFile: Sendable {
     static let shapeReason = "hooks has an unexpected shape"
 
     public let url: URL
+    public let kind: AgentKind
     /// Tests stand in for another program writing the file with these: just
     /// before Ledge reads it again to write, and just after it has written.
     var beforeRecheck: (@Sendable () -> Void)?
     var afterWrite: (@Sendable () -> Void)?
 
-    public init(url: URL) { self.url = url }
+    public init(url: URL, kind: AgentKind = .claude) {
+        self.url = url
+        self.kind = kind
+    }
+
+    /// Ledge's hooks are somewhere in it, whatever else it holds.
+    func mentionsLedge() -> Bool {
+        (try? String(contentsOf: target, encoding: .utf8))?.contains(AgentHooks.marker) == true
+    }
 
     /// The file itself: a symlinked settings.json stays a link and its target gets the change.
     private var target: URL { url.resolvingSymlinksInPath() }
@@ -216,16 +241,16 @@ public struct AgentSettingsFile: Sendable {
     }
 
     public func install(helper: String, answers: Bool = false) throws(Problem) {
-        try edit(creating: true) { AgentHooks.installing(into: $0, helper: helper, answers: answers) }
+        try edit(creating: true) { AgentHooks.installing(into: $0, helper: helper, answers: answers, kind: kind) }
     }
 
     public func uninstall() throws(Problem) {
-        try edit(creating: false) { AgentHooks.removing(from: $0) }
+        try edit(creating: false) { AgentHooks.removing(from: $0, kind: kind) }
     }
 
     public func isInstalled(helper: String, answers: Bool = false) -> Bool {
         guard let existing = try? read() else { return false }
-        return AgentHooks.isInstalled(in: existing.json, helper: helper, answers: answers)
+        return AgentHooks.isInstalled(in: existing.json, helper: helper, answers: answers, kind: kind)
     }
 
     /// Reads, changes, and writes only when that changed something. Just before
@@ -237,7 +262,7 @@ public struct AgentSettingsFile: Sendable {
         while true {
             guard existing != nil || creating else { return }
             let before = existing?.json ?? .object([])
-            guard AgentHooks.hasExpectedShape(before) else { throw .unexpectedShape(Self.shapeReason) }
+            guard AgentHooks.hasExpectedShape(before, kind: kind) else { throw .unexpectedShape(Self.shapeReason) }
             let after = change(before)
             if existing != nil && after == before { return }
             if !rechecked {

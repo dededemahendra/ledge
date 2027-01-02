@@ -7,7 +7,7 @@ public enum AgentTrim {
 
     /// `nil` unless the input is a JSON object with string `session_id` and `hook_event_name`.
     public static func message(hookJSON: Data, environment: [String: String], stamp: Int64, pids: [Int32],
-                               asks: Bool = false) -> AgentMessage? {
+                               asks: Bool = false, kind: AgentKind = .claude) -> AgentMessage? {
         guard let object = (try? JSONSerialization.jsonObject(with: hookJSON)) as? [String: Any],
               let session = object["session_id"] as? String,
               let event = object["hook_event_name"] as? String else { return nil }
@@ -21,13 +21,17 @@ public enum AgentTrim {
         let cwd = path("cwd")
         var message = AgentMessage(
             event: cut(event), session: cut(session), stamp: stamp, pids: pids,
-            cwd: cwd, project: environment["CLAUDE_PROJECT_DIR"] ?? cwd, transcript: path("transcript_path"),
+            cwd: cwd, // Codex started inside a Claude session has Claude's folder in its
+            // environment, and a transcript Ledge does not read.
+            project: (kind == .claude ? environment["CLAUDE_PROJECT_DIR"] : nil) ?? cwd,
+            transcript: kind == .claude ? path("transcript_path") : nil,
             title: text("session_title"), tool: text("tool_name"),
             notification: text("notification_type"), message: text("message"),
             error: text("error"), source: text("source"), reason: text("reason"), agent: text("agent_id"))
+        if kind != .claude { message.kind = kind }
         if let tool = object["tool_name"] as? String, let input = object["tool_input"] as? [String: Any] {
             message.summary = summary(tool: tool, input: input)
-            if asks, event == "PermissionRequest" { message.ask = AgentAsk.text(tool: tool, input: input) }
+            if asks, kind == .claude, event == "PermissionRequest" { message.ask = AgentAsk.text(tool: tool, input: input) }
         }
         return message
     }

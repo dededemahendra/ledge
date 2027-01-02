@@ -81,7 +81,7 @@ final class AppModel {
         note("Calendar", calendar.availability)
         note("Focus", focus.availability)
         if settings.showsCalls { note("Calls", call.availability) }
-        if settings.agentsEnabled || agents.hooksLeftBehind, case .problem(let text) = agents.status {
+        if settings.followsAgents || agents.hooksLeftBehind, case .problem(let text) = agents.status {
             note("Agents", .unavailable(reason: text))
         }
         if let login = LoginItem.issue {
@@ -558,7 +558,7 @@ final class AppModel {
     var agentsHooksLeftBehind: Bool { agents.hooksLeftBehind }
     /// On, set everything up again; off, try again to take the hooks out.
     func repairAgents() {
-        if settings.agentsEnabled { agents.enable() } else { agents.disable() }
+        if settings.followsAgents { agents.enable() } else { agents.disable() }
     }
 
     /// What the sticky items and the card last drew, so they are republished
@@ -588,11 +588,11 @@ final class AppModel {
         case .finished(let s): guard settings.agentFinished else { return }; session = s
         case .failed(let s):   guard settings.agentFailed else { return }; session = s
         }
-        guard settings.agentsEnabled, !presenter.isLocked, !agents.isLooking(at: session) else { return }
+        guard settings.followsAgents, !presenter.isLocked, !agents.isLooking(at: session) else { return }
         let blip = AgentNotice.blip(for: moment)
         queue.insert(ActivityRecord(
             id: NotchController.agentActivityID, kind: .agent, insertedAt: Date(), ttl: blip.ttl,
-            title: blip.title, compactText: blip.word, symbolName: "asterisk",
+            title: blip.title, compactText: blip.word, symbolName: Self.agentSymbol(session),
             tint: .system(blip.tintName), url: agentURL(blip.sessionID)
         ))
         publish()
@@ -619,7 +619,7 @@ final class AppModel {
         #endif
         let locked = presenter.isLocked
         var changed = false
-        if locked || !settings.agentsEnabled {
+        if locked || !settings.followsAgents {
             if agentWaitingShown != nil || agentRunShown != nil {
                 agentWaitingShown = nil
                 agentRunShown = nil
@@ -636,7 +636,7 @@ final class AppModel {
                     insertedAt: agentWaitingShown?.insertedAt ?? now, ttl: nil,
                     title: waiting.count > 1 ? "\(waiting.count) waiting" : "Waiting · \(longest.name)",
                     compactText: waiting.count > 1 ? "\(waiting.count) waiting" : longest.name,
-                    symbolName: "asterisk", tint: .system(AgentNotice.waitingTintName),
+                    symbolName: Self.agentSymbol(longest), tint: .system(AgentNotice.waitingTintName),
                     url: agentURL(longest.id), badge: waiting.count > 1 ? waiting.count : nil
                 )
                 if record.compactText != agentWaitingShown?.compactText || record.badge != agentWaitingShown?.badge
@@ -658,8 +658,8 @@ final class AppModel {
                     insertedAt: agentRunShown?.insertedAt ?? now, ttl: nil,
                     title: working.count > 1 ? "\(working.count) working" : "Working · \(oldest.name)",
                     compactText: TimerText.format(seconds: now.timeIntervalSince(since).rounded(.down)),
-                    symbolName: "asterisk",
-                    tint: .color(red: AgentNotice.orange.red, green: AgentNotice.orange.green, blue: AgentNotice.orange.blue),
+                    symbolName: Self.agentSymbol(oldest),
+                    tint: oldest.kind != .claude ? nil : .color(red: AgentNotice.orange.red, green: AgentNotice.orange.green, blue: AgentNotice.orange.blue),
                     url: agentURL(oldest.id)       // no count on the glyph (2026-11-18, user's call): the title says it
                 )
                 if record.compactText != agentRunShown?.compactText || record.title != agentRunShown?.title
@@ -684,7 +684,7 @@ final class AppModel {
     private func publishAgentPanel() {
         var data: AgentPanelData?
         let sessions = agents.sessions.sessions
-        if settings.agentsEnabled, !presenter.isLocked, !sessions.isEmpty {
+        if settings.followsAgents, !presenter.isLocked, !sessions.isEmpty {
             let card = AgentPanelRows.card(sessions, now: Date(), canAnswer: agents.canAnswer)
             agents.cardShows(session: card.hero?.id, ask: card.hero?.ask)
             if card.hero != nil || !card.rows.isEmpty {
@@ -698,7 +698,7 @@ final class AppModel {
                         )
                     },
                     rows: card.rows.map { row in
-                        AgentPanelData.Row(id: row.id, name: row.name, mark: Self.agentMark(row.mark), url: agentURL(row.id))
+                        AgentPanelData.Row(id: row.id, name: row.name, mark: Self.agentMark(row.mark), url: agentURL(row.id), isClaude: row.kind == .claude)
                     }
                 )
             }
@@ -716,6 +716,11 @@ final class AppModel {
         let png = Self.appIconPNG(app.bundleID)
         agentIcons[app.bundleID] = png
         return png
+    }
+
+    /// The island draws Claude's mark for the asterisk, a plain sign for another's.
+    private static func agentSymbol(_ session: AgentSession) -> String {
+        session.kind == .claude ? "asterisk" : "chevron.left.forwardslash.chevron.right"
     }
 
     private static func agentHeroKind(_ kind: AgentHero.Kind) -> AgentPanelData.Hero.Kind {
@@ -1425,11 +1430,14 @@ final class AppModel {
         // everything it put on the island away. A `.problem` is not retried
         // here: Repair does that. After hooks that would not come out,
         // switching on again sets everything up as usual (2026-10-23).
-        if settings.agentsEnabled {
+        if settings.followsAgents {
             // Answering from the island changes the permission hook (2027-01-02).
             let answersChanged = agents.answers != settings.agentAnswers
             agents.answers = settings.agentAnswers
-            if agents.status == .off || agents.hooksLeftBehind || answersChanged {
+            let kinds = Set(AgentKind.allCases.filter { $0 == .claude ? settings.agentsEnabled : settings.codexEnabled })
+            let kindsChanged = agents.kinds != kinds
+            agents.kinds = kinds
+            if agents.status == .off || agents.hooksLeftBehind || answersChanged || kindsChanged {
                 if answersChanged { agents.releaseAsks() }
                 agents.enable()
             }
@@ -1955,12 +1963,12 @@ final class AppModel {
             return
         }
         if url.scheme == "ledge", url.host() == "probe", url.path() == "/agents" {
-            Self.log.notice("probe: agents\(self.settings.agentsEnabled ? "" : " (switch on Settings › Agents to see it)")")
+            Self.log.notice("probe: agents\(self.settings.followsAgents ? "" : " (switch on Settings › Agents to see it)")")
             playAgentStory()
             return
         }
         if url.scheme == "ledge", url.host() == "probe", url.path() == "/agents-panel" {
-            Self.log.notice("probe: agents panel\(self.settings.agentsEnabled ? "" : " (switch on Settings › Agents to see it)")")
+            Self.log.notice("probe: agents panel\(self.settings.followsAgents ? "" : " (switch on Settings › Agents to see it)")")
             openAgentPanelProbe()
             return
         }

@@ -47,6 +47,11 @@ public struct AgentHostLookup {
         return nil
     }
 
+    private func isCodex(_ pid: Int32) -> Bool {
+        if name(pid) == "codex" { return true }
+        return arguments(pid)?.first.map { ($0 as NSString).lastPathComponent == "codex" } ?? false
+    }
+
     /// Claude by its process name, or by its argv[0] when the name is a version (the native CLI, "2.1.306").
     private func isClaude(_ pid: Int32) -> Bool {
         if name(pid) == "claude" { return true }
@@ -55,11 +60,12 @@ public struct AgentHostLookup {
     }
 
     /// The first pid that is claude (else pids[1], else pids[0]); headless when its arguments hold "-p" or "--print".
-    public func facts(for pids: [Int32]) -> AgentFacts {
-        let claude = pids.first(where: isClaude) ?? (pids.count > 1 ? pids[1] : pids.first)
+    /// Codex's own headless run is `codex exec` (2027-01-02).
+    public func facts(for pids: [Int32], kind: AgentKind = .claude) -> AgentFacts {
+        let claude = pids.first(where: kind == .claude ? isClaude : isCodex) ?? (pids.count > 1 ? pids[1] : pids.first)
         guard let claude else { return AgentFacts(claudePID: nil, isHeadless: false, host: nil) }
         let args = arguments(claude) ?? []
-        let headless = args.contains("-p") || args.contains("--print")
+        let headless = kind == .claude ? args.contains("-p") || args.contains("--print") : args.dropFirst().first == "exec"
         return AgentFacts(claudePID: claude, isHeadless: headless, host: app(claude))
     }
 }

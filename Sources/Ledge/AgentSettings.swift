@@ -39,8 +39,17 @@ struct AgentSettings: View {
                     ))
                     .labelsHidden()
                 }
+                SettingsRow("Show Codex sessions",
+                            detail: "Adds hooks to ~/.codex/hooks.json. Type /hooks in Codex to trust them.",
+                            symbol: "terminal") {
+                    Toggle("Show Codex sessions", isOn: Binding(
+                        get: { settings.codexEnabled },
+                        set: { settings.codexEnabled = $0 }
+                    ))
+                    .labelsHidden()
+                }
                 // Switched off, hooks that would not come out stay a problem (2026-10-23).
-                if settings.agentsEnabled || model.agentsHooksLeftBehind {
+                if settings.followsAgents || model.agentsHooksLeftBehind {
                     // Inside a timeline: the model is not observable.
                     TimelineView(.periodic(from: .now, by: 2)) { context in
                         status(model.agentsStatus, now: context.date)
@@ -53,7 +62,7 @@ struct AgentSettings: View {
                 moment("Waiting for you",
                        symbol: "hand.raised.fill", \.agentWaiting, .agentWaiting)
                 SettingsRow("Allow or deny from the island",
-                            detail: "Only asks the card can show whole.",
+                            detail: "Claude Code only, and only asks the card can show whole.",
                             symbol: "checkmark.circle.fill", scene: .agentWaiting, director: director) {
                     Toggle("Allow or deny from the island", isOn: Binding(
                         get: { settings.agentAnswers },
@@ -86,7 +95,7 @@ struct AgentSettings: View {
             } header: {
                 Text("Moments")
             }
-            .opacity(settings.agentsEnabled ? 1 : 0.55)
+            .opacity(settings.followsAgents ? 1 : 0.55)
         }
     }
 
@@ -110,7 +119,7 @@ struct AgentSettings: View {
     }
 
     private func readyLine(_ lastHeard: Date?, now: Date) -> String {
-        let hooks = "Hooks in ~/.claude/settings.json"
+        let hooks = "Listening"
         guard let lastHeard else { return "\(hooks) · Nothing heard yet: it starts with a session's next step" }
         let ago = RelativeDateTimeFormatter()
         ago.unitsStyle = .abbreviated

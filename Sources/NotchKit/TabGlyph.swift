@@ -25,6 +25,12 @@ struct TimerRing: View {
     }
 }
 
+extension NotchController.ActivityDisplay {
+    /// An agent item is Claude's unless it says otherwise (2027-01-02).
+    var isClaude: Bool { symbolName == nil || symbolName == "asterisk" }
+    var agentColor: Color { isClaude ? AgentColors.orange : .white }
+}
+
 /// An item's short form in the tab (2026-10-23): about 20 pt, no text, the
 /// same drawings the leading ear uses.
 struct TabGlyph: View {
@@ -43,14 +49,15 @@ struct TabGlyph: View {
         case NotchController.callActivityID:
             call
         case NotchController.agentWaitingActivityID:
-            AgentGlyph(color: AgentColors.waiting, count: display.badge, size: 15)
+            AgentGlyph(color: AgentColors.waiting, count: display.badge, size: 15, isClaude: display.isClaude)
         case NotchController.agentRunActivityID, NotchController.agentActivityID:
             switch AgentGlyph.visual(forActivity: display.id, spinner: controller.agentRunsAsSpinner) {
             case .spinner:
-                GitHubRunRing(color: AgentColors.orange, count: display.badge, reduceMotion: controller.reduceMotion)
+                GitHubRunRing(color: display.agentColor, count: display.badge, reduceMotion: controller.reduceMotion)
             case .logo:
-                AgentGlyph(color: AgentColors.orange, count: display.badge, size: 15,
+                AgentGlyph(color: display.agentColor, count: display.badge, size: 15,
                            isRunning: display.id == NotchController.agentRunActivityID,
+                           isClaude: display.isClaude,
                            reduceMotion: controller.reduceMotion)
             }
         case NotchController.timerActivityID, NotchController.progressActivityID:

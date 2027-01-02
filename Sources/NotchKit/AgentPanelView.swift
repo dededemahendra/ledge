@@ -31,6 +31,8 @@ struct AgentGlyph: View {
     var size: CGFloat = 13
     /// An agent is working: the mark breathes. Still otherwise.
     var isRunning: Bool = false
+    /// Another agent's session (2027-01-02) is not Claude's: a plain sign instead.
+    var isClaude: Bool = true
     var reduceMotion: Bool = false
 
     /// One breath, in seconds: slow enough to read as calm work, not an alert.
@@ -69,11 +71,19 @@ struct AgentGlyph: View {
         }
     }
 
-    private var still: some View {
-        ClaudeMark()
-            .fill(color)
-            .frame(width: size, height: size)
+    @ViewBuilder private var still: some View {
+        if isClaude {
+            ClaudeMark()
+                .fill(color)
+                .frame(width: size, height: size)
+        } else {
+            Image(systemName: Self.otherSymbol)
+                .font(.system(size: size * 0.8, weight: .semibold))
+                .foregroundStyle(color)
+        }
     }
+
+    static let otherSymbol = "chevron.left.forwardslash.chevron.right"
 }
 
 /// The Agents card of the open island (2026-10-23, the user's pick of
@@ -287,7 +297,7 @@ struct AgentPanelView: View {
 
     private func label(_ row: AgentPanelData.Row) -> some View {
         HStack(spacing: 6) {
-            glyph(row.mark)
+            glyph(row.mark, isClaude: row.isClaude)
             Text(row.name)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(contentColor.opacity(0.92))
@@ -305,11 +315,13 @@ struct AgentPanelView: View {
         }
     }
 
-    private func glyph(_ mark: AgentPanelData.Row.Mark) -> some View {
+    private func glyph(_ mark: AgentPanelData.Row.Mark, isClaude: Bool) -> some View {
         Group {
             switch mark {
             case .waiting:
                 Image(systemName: "hand.raised.fill").foregroundStyle(AgentColors.waiting)
+            case .working where !isClaude:
+                Image(systemName: AgentGlyph.otherSymbol).font(.system(size: 8, weight: .semibold))
             case .working:
                 ClaudeMark().fill(AgentColors.orange).frame(width: 10, height: 10)
             case .done:

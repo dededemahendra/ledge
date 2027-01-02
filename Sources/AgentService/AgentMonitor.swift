@@ -9,8 +9,11 @@ public struct AgentPaths: Sendable {
     public let socket: URL
     public let helper: URL
     public let helperSource: URL?
+    /// Codex's hooks.json (2027-01-02).
+    public let codexFile: URL?
 
-    public init(settingsFile: URL, socket: URL, helper: URL, helperSource: URL?) {
+    public init(settingsFile: URL, socket: URL, helper: URL, helperSource: URL?, codexFile: URL? = nil) {
+        self.codexFile = codexFile
         self.settingsFile = settingsFile
         self.socket = socket
         self.helper = helper
@@ -23,7 +26,8 @@ public struct AgentPaths: Sendable {
             settingsFile: AgentSocket.home.appending(path: ".claude/settings.json"),
             socket: AgentSocket.socketURL(),
             helper: AgentSocket.helperURL(),
-            helperSource: FileManager.default.fileExists(atPath: source.path) ? source : nil)
+            helperSource: FileManager.default.fileExists(atPath: source.path) ? source : nil,
+            codexFile: AgentSocket.home.appending(path: ".codex/hooks.json"))
     }
 }
 
@@ -65,10 +69,14 @@ public final class AgentMonitor {
     private var asks: [OpenAsk] = []
     /// Whether the island may answer. Changing it takes effect at `enable()`.
     public var answers = false
+    /// Whose sessions to follow (2027-01-02). Changing it takes effect at `enable()`.
+    public var kinds: Set<AgentKind> = [.claude]
+    private let codexFile: AgentSettingsFile?
 
     public init(paths: AgentPaths = .live, host: AgentHostLookup = .live, listens: Bool = true) {
         self.paths = paths
         self.settingsFile = AgentSettingsFile(url: paths.settingsFile)
+        self.codexFile = paths.codexFile.map { AgentSettingsFile(url: $0, kind: .codex) }
         self.host = host
         self.listens = listens
     }
@@ -91,17 +99,30 @@ public final class AgentMonitor {
             fail("Can't copy the helper: \(error.localizedDescription)")
             return
         }
-        do {
-            try settingsFile.install(helper: paths.helper.path, answers: answers)
-        } catch {
-            fail(Self.describe(error))
-            return
+        for file in [settingsFile, codexFile].compactMap(\.self) {
+            let name = file.url.lastPathComponent
+            guard kinds.contains(file.kind) else {
+                sessions.forget(file.kind)
+                guard file.mentionsLedge() else { continue }
+                do { try file.uninstall() } catch {
+                    fail("Can't remove Ledge's hooks: \(Self.reason(error, in: name))")
+                    return
+                }
+                continue
+            }
+            do {
+                try file.install(helper: paths.helper.path, answers: answers)
+            } catch {
+                fail(Self.describe(error, in: name))
+                return
+            }
+            // Another program may have written the file over Ledge's change.
+            guard file.isInstalled(helper: paths.helper.path, answers: answers) else {
+                fail("Can't install Ledge's hooks: \(name) didn't keep them")
+                return
+            }
         }
-        // Another program may have written the file over Ledge's change.
-        guard settingsFile.isInstalled(helper: paths.helper.path, answers: answers) else {
-            fail("Can't install Ledge's hooks: settings.json didn't keep them")
-            return
-        }
+        settleAsks()
         if listens {
             do {
                 try startListening()
@@ -126,16 +147,18 @@ public final class AgentMonitor {
         stopListening()
         lastHeard = nil
         sessions = AgentSessions()
-        do {
-            try settingsFile.uninstall()
-            hooksLeftBehind = false
-            status = .off
-            Self.log.info("agents disabled")
-        } catch {
-            hooksLeftBehind = true
-            status = .problem("Can't remove Ledge's hooks: \(Self.reason(error))")
-            Self.log.error("could not remove hooks")
+        hooksLeftBehind = false
+        status = .off
+        for file in [settingsFile, codexFile].compactMap(\.self) {
+            // Codex's file is none of Ledge's business until it has hooks in it.
+            if file.kind == .codex, !file.mentionsLedge() { continue }
+            do { try file.uninstall() } catch {
+                hooksLeftBehind = true
+                status = .problem("Can't remove Ledge's hooks: \(Self.reason(error, in: file.url.lastPathComponent))")
+                Self.log.error("could not remove hooks")
+            }
         }
+        if !hooksLeftBehind { Self.log.info("agents disabled") }
         onChange?()
     }
 
@@ -152,7 +175,10 @@ public final class AgentMonitor {
             Self.log.debug("dropped an unreadable line")
             return
         }
-        receive(message, facts: host.facts(for: message.pids), now: now)
+        // A session keeps the hooks it started with after its agent is switched off.
+        let kind = message.kind ?? .claude
+        guard kinds.contains(kind) else { return }
+        receive(message, facts: host.facts(for: message.pids, kind: kind), now: now)
     }
 
     // MARK: - Answering (2027-01-02)
@@ -279,18 +305,18 @@ public final class AgentMonitor {
     }
 
     /// A settings problem while installing, as the status line says it.
-    private static func describe(_ problem: AgentSettingsFile.Problem) -> String {
+    private static func describe(_ problem: AgentSettingsFile.Problem, in file: String) -> String {
         switch problem {
-        case .notAnObject: "Can't read settings.json: it isn't a JSON object"
-        case .unreadable(let reason), .unexpectedShape(let reason): "Can't read settings.json: \(reason)"
-        case .unwritable(let reason): "Can't write settings.json: \(reason)"
+        case .notAnObject: "Can't read \(file): it isn't a JSON object"
+        case .unreadable(let reason), .unexpectedShape(let reason): "Can't read \(file): \(reason)"
+        case .unwritable(let reason): "Can't write \(file): \(reason)"
         }
     }
 
     /// A settings problem while removing, after "Can't remove Ledge's hooks: ".
-    private static func reason(_ problem: AgentSettingsFile.Problem) -> String {
+    private static func reason(_ problem: AgentSettingsFile.Problem, in file: String) -> String {
         switch problem {
-        case .notAnObject: "settings.json isn't a JSON object"
+        case .notAnObject: "\(file) isn't a JSON object"
         case .unreadable(let reason), .unexpectedShape(let reason), .unwritable(let reason): reason
         }
     }

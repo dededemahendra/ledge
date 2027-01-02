@@ -99,6 +99,7 @@ public enum AgentNotice {
         switch tool {
         case "Bash": return with("Running", "Running a command")
         case "Edit", "MultiEdit", "NotebookEdit": return with("Editing", "Editing a file")
+        case "apply_patch": return "Editing files"
         case "Write": return with("Writing", "Writing a file")
         case "Read": return with("Reading", "Reading a file")
         case "Grep", "Glob": return with("Searching", "Searching")
