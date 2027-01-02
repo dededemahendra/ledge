@@ -362,7 +362,7 @@ struct GitHubRunRing: View {
         ZStack {
             HandArc()
                 .stroke(color.opacity(0.25), lineWidth: 2)
-            TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
                 let turn = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                     .truncatingRemainder(dividingBy: 1.2) / 1.2
                 // Along the drawn line, not a turning copy of it.

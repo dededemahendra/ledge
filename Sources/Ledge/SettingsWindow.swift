@@ -32,7 +32,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     /// second. The next `show` builds it again on the same pane, which
     /// `selection` keeps.
     func windowWillClose(_ notification: Notification) {
-        DispatchQueue.main.async { [weak self] in self?.window = nil }
+        DispatchQueue.main.async { [weak self] in
+            self?.window = nil
+            PreviewStrip.forgetDesktopPicture()
+        }
     }
 
     #if DEBUG

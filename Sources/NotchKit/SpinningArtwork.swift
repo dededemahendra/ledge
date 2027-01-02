@@ -45,7 +45,9 @@ struct SpinningArtwork<Content: View>: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !spinning)) { context in
+        // 30 fps (2027-01-02): a degree a frame, which at this size is
+        // less than a point; the screen's own rate only cost more.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !spinning)) { context in
             content
                 .clipShape(Circle())
                 .rotationEffect(.degrees(angle(at: context.date)))

@@ -55,7 +55,7 @@ struct LevelBars: View {
                 bars(mirrored ? Self.mirroredHeights(bands, count: count) : Self.resampled(bands, count))
             case .silent, .unavailable:
                 if showsFallback {
-                    TimelineView(.animation(paused: reduceMotion)) { context in
+                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
                         let phase = context.date.timeIntervalSinceReferenceDate / Self.breathSeconds
                         bars(Self.breathingHeights(count: count, phase: reduceMotion ? 0 : phase))
                     }

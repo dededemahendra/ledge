@@ -64,6 +64,8 @@ public final class CallService {
     private var owed: [MuteChange] = [] {
         didSet { save() }
     }
+    /// Whether an app other than Ledge held the mic at the last refresh.
+    private var appHolds = false
     private var lastIdleRead = Date.distantPast
     private var lastOwedTry = Date.distantPast
 
@@ -111,14 +113,17 @@ public final class CallService {
 
     public func refresh(at now: Date, hidden: Set<String>, meetings: [MeetingCandidate] = []) -> CallUpdate {
         // Read again each time while a call is on (its grace included),
-        // while anything holds the mic, or while the list couldn't be read:
+        // while an app holds the mic, or while the list couldn't be read:
         // CoreAudio doesn't announce an app letting go when its process
         // stays (a browser tab closing), nor one coming back on a mic that
         // is already running. Idle, once a second while a mic runs, since a
         // call can start on it unannounced; else notifications are enough.
-        if isLive || holders.holderPIDs?.isEmpty != true {
+        // Ledge's own visualizer counts as a holder to CoreAudio, all day;
+        // reading the list takes some 15 ms, so what isn't an app's hold is
+        // not worth four reads a second (2027-01-02).
+        if isLive || appHolds || holders.holderPIDs == nil {
             holders.refresh()
-        } else if holders.isMicRunning, now.timeIntervalSince(lastIdleRead) >= 1 {
+        } else if holders.isMicRunning || holders.holderPIDs?.isEmpty == false, now.timeIntervalSince(lastIdleRead) >= 1 {
             lastIdleRead = now
             holders.refresh()
         }
@@ -129,6 +134,7 @@ public final class CallService {
         guard let pids = holders.holderPIDs else {
             availability = .unavailable(reason: "can't read which apps use the microphone")
             appMute.update(for: nil)
+            appHolds = false
             if isLive { restoreMute() }
             isLive = false
             tracker = CallTracker()
@@ -140,6 +146,7 @@ public final class CallService {
         let apps = pids
             .compactMap { CallApp.resolve($0, ownPID: ownPID, lookup: lookup) }
             .filter { seen.insert($0.bundleID).inserted }
+        appHolds = !apps.isEmpty
         // A hidden app still shows while it is a meeting under way and no
         // visible app holds the mic, and then for as long as that match
         // lasts, up to half an hour past its end — read whether or not it

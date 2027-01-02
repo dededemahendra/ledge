@@ -91,7 +91,9 @@ public struct MediaPayload: Sendable, Equatable {
         p.repeatMode = number(json["repeatMode"]).map { Int($0) }
         p.parentApplicationBundleIdentifier = json["parentApplicationBundleIdentifier"] as? String
 
-        if let encoded = json["artworkData"] as? String {
+        if let ready = json["artworkData"] as? Data {
+            p.artworkData = ready       // `MediaStateMerger` has decoded it
+        } else if let encoded = json["artworkData"] as? String {
             p.artworkData = Data(base64Encoded: encoded)
         }
         if let stamp = json["timestamp"] as? String {

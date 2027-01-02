@@ -1887,13 +1887,19 @@ final class AppModel {
         return kinds
     }
 
-    /// The calendar card's items, refreshed on the 250 ms tick so "Now" and
-    /// an overdue reminder's red stay honest while the card is open. Time
+    /// The calendar card's items, refreshed every second while the card is open
+    /// so "Now" and an overdue reminder's red stay honest, as it opens, and
+    /// every five seconds behind a closed one (2027-01-02: it was every tick). Time
     /// formatting is cached per item and day.
     private var agendaTexts: [String: (day: Date, caption: String, time: String)] = [:]
 
+    private var calendarModeRefreshed: (at: Date, open: Bool)?
+
     private func refreshCalendarMode() {
         let now = Date()
+        let open = isPanelOpen
+        if let last = calendarModeRefreshed, last.open == open, abs(now.timeIntervalSince(last.at)) < (open ? 1 : 5) { return }
+        calendarModeRefreshed = (now, open)
         let day = Calendar.current.startOfDay(for: now)
         // The card's calendar mode (2026-10-26, after the reference app):
         // today's all-day chips and remaining items, and the next day with

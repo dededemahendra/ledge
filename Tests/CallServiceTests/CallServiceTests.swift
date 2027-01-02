@@ -99,7 +99,8 @@ private final class FakeHolders: MicHolderSource {
     init(_ pids: [pid_t]?) { truth = pids; holderPIDs = pids }
     func start() {}
     func stop() {}
-    func refresh() { holderPIDs = truth }
+    private(set) var reads = 0
+    func refresh() { reads += 1; holderPIDs = truth }
     func announce() { holderPIDs = truth }
 }
 
@@ -620,4 +621,19 @@ private final class Rig {
     rig.service.toggleMute()
     #expect(!rig.devices.device("a").isMuted)
     #expect(!rig.refresh(from: 2.25, to: 2.25).isMuted)
+}
+
+/// Ledge's own visualizer holds an input all day as CoreAudio sees it: read
+/// once a second, not every tick, and an app joining it still shows (2027-01-02).
+@MainActor
+@Test func ledgesOwnHoldIsNotReadEveryTick() {
+    let rig = Rig(holders: [9])
+    rig.source.isMicRunning = true
+    rig.refresh(to: 10)
+    #expect(rig.source.reads <= 11)
+    rig.holders = [9, 100]
+    guard case .live = rig.refresh(from: 10.25, to: 14).state else {
+        Issue.record("the call did not show")
+        return
+    }
 }

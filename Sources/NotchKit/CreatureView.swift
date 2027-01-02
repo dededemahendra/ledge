@@ -41,7 +41,7 @@ struct CreatureView: View {
         // Read here, not inside the timeline, so a new level redraws this view.
         // The beat, not the raw level: a level that stays high would hold it in the air.
         let bass: Float? = levels.state == .listening ? levels.beat : nil
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let pose = reduceMotion
                 ? CreaturePose.still(isPlaying: isPlaying, mood: mood)
                 : CreaturePose.make(

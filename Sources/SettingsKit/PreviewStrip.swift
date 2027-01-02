@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ImageIO
 import NotchKit
 
 /// The live preview at the top of a Settings pane (2026-10-22, user's
@@ -153,8 +154,24 @@ public struct PreviewStrip: View {
         guard let screen = NSScreen.islandHost?.screen ?? NSScreen.main,
               let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
         if let picture, picture.url == url { return picture.image }
-        let image = NSImage(contentsOf: url)
+        let image = thumbnail(of: url) ?? NSImage(contentsOf: url)
         picture = (url, image)
         return image
+    }
+
+    /// Lets the picture go; the settings window calls it as it closes.
+    public static func forgetDesktopPicture() { picture = nil }
+
+    /// A desktop picture can be 6K, a hundred megabytes once drawn
+    /// (2027-01-02); the strip is some 560 pt wide.
+    static func thumbnail(of url: URL, maxPixels: Int = 1600) -> NSImage? {
+        let noCache = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, noCache),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+              ] as CFDictionary) else { return nil }
+        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
     }
 }

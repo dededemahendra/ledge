@@ -61,7 +61,7 @@ extension MediaStreamLine: Equatable {
 /// Conflating those two is what produces titles that never clear.
 public struct MediaStateMerger: Sendable {
     // Same reasoning as `MediaStreamLine.payload` above: JSON-derived scalars
-    // only, never mutated after being merged in.
+    // and the cover's `Data` only, never mutated after being merged in.
     private nonisolated(unsafe) var raw: [String: Any] = [:]
 
     public init() {}
@@ -73,9 +73,15 @@ public struct MediaStateMerger: Sendable {
     }
 
     public mutating func apply(_ line: MediaStreamLine) -> MediaPayload? {
-        guard let payload = line.payload else {
+        guard var payload = line.payload else {
             raw = [:]                       // literal null: nothing is playing
             return MediaPayload.decode(raw)
+        }
+
+        // Decoded and shrunk once, as it arrives (2027-01-02): kept as text, a
+        // cover was some megabytes, decoded again at every pause and seek.
+        if let encoded = payload["artworkData"] as? String {
+            payload["artworkData"] = Data(base64Encoded: encoded).map(ArtworkThumbnail.shrink) ?? encoded
         }
 
         if line.isDiff {
