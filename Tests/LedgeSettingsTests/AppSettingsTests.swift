@@ -208,3 +208,16 @@ private func fresh() -> (AppSettings, UserDefaults) {
     let again = AppSettings(defaults: defaults)
     #expect(!again.showsLyricsOnCard && again.showsFloatingLyrics && again.floatingLyricsCenter == [400, 600.5])
 }
+
+@MainActor
+@Test func theLooksAreRememberedAndThePlaceCanBeReset() {
+    let (s, defaults) = fresh()
+    #expect(s.iconStyle == .drawn && s.showsLyricLine && s.sweepsLyrics && s.floatingLyricsSize == .medium && s.floatingLyricsShowsNext)
+    s.iconStyle = .standard
+    s.sweepsLyrics = false
+    s.floatingLyricsSize = .large
+    s.floatingLyricsCenter = [1, 2]
+    s.floatingLyricsCenter = nil
+    let again = AppSettings(defaults: defaults)
+    #expect(again.iconStyle == .standard && !again.sweepsLyrics && again.floatingLyricsSize == .large && again.floatingLyricsCenter == nil)
+}

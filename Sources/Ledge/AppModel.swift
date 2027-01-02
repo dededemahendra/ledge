@@ -566,9 +566,12 @@ final class AppModel {
     private var lyrics: SyncedLyrics?
     private var lyricsSong: LyricsClient.Song?
     private var lyricsTask: Task<Void, Never>?
+    private var floatingLyricsCenter: CGPoint? {
+        settings.floatingLyricsCenter.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
+    }
     private lazy var floatingLyrics = FloatingLyrics(
         controller: presenter.controller,
-        center: settings.floatingLyricsCenter.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil },
+        center: floatingLyricsCenter,
         onMove: { [weak self] in self?.settings.floatingLyricsCenter = [Double($0.x), Double($0.y)] }
     )
 
@@ -1469,6 +1472,12 @@ final class AppModel {
         shortcuts.set(settings.isRecordingShortcut ? [:] : settings.shortcuts)
         reconsiderAudioLevels()
         presenter.controller.showsCreature = settings.showsCreature
+        Ink.shared.isPlain = settings.iconStyle == .standard
+        presenter.controller.showsLyricLine = settings.showsLyricLine
+        presenter.controller.sweepsLyrics = settings.sweepsLyrics
+        presenter.controller.floatingLyricsSize = settings.floatingLyricsSize.points
+        presenter.controller.floatingLyricsShowsNext = settings.floatingLyricsShowsNext
+        floatingLyrics.place(at: floatingLyricsCenter)
         if presenter.controller.showsLyricsOnCard != settings.showsLyricsOnCard {
             presenter.controller.showsLyricsOnCard = settings.showsLyricsOnCard
         }

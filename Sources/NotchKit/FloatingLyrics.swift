@@ -33,6 +33,17 @@ public final class FloatingLyrics {
         self.onMove = onMove
     }
 
+    /// Puts the words somewhere else, nil for where they start out.
+    public func place(at center: CGPoint?) {
+        guard center != self.center else { return }
+        self.center = center
+        if isShowing { window?.setFrame(currentFrame, display: true) }
+    }
+
+    private var currentFrame: CGRect {
+        Self.frame(center: center, screens: NSScreen.screens.map { ($0.frame, $0.visibleFrame) })
+    }
+
     public func update(shows: Bool) {
         let shows = shows && !controller.lyricLines.isEmpty && controller.media != nil
         if shows != isShowing {
@@ -71,7 +82,7 @@ public final class FloatingLyrics {
     private func show() {
         let window = self.window ?? FloatingLyricsWindow(rootView: FloatingLyricsView(controller: controller, model: model))
         self.window = window
-        window.setFrame(Self.frame(center: center, screens: NSScreen.screens.map { ($0.frame, $0.visibleFrame) }), display: true)
+        window.setFrame(currentFrame, display: true)
         window.orderFrontRegardless()
         fade(window, to: 1)
     }
@@ -141,6 +152,7 @@ struct FloatingLyricsView: View {
                 }
             }
         }
+        .environment(\.sweepsLyrics, controller.sweepsLyrics)
         .frame(width: FloatingLyrics.size.width, height: FloatingLyrics.size.height)
     }
 
@@ -150,9 +162,9 @@ struct FloatingLyricsView: View {
             ZStack {
                 if let index { current(index, lines: lines, media: media).id(index).transition(change) }
             }
-            if !next.isEmpty {
+            if !next.isEmpty, controller.floatingLyricsShowsNext {
                 Text(next)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: controller.floatingLyricsSize * 0.57, weight: .semibold))
                     .lineLimit(1)
                     .opacity(0.85)
                     .id(next)
@@ -184,11 +196,11 @@ struct FloatingLyricsView: View {
     @ViewBuilder private func current(_ index: Int, lines: [LyricLine], media: MediaPresentation) -> some View {
         if lines[index].text.isEmpty {
             LyricDots(start: lines[index].at, end: index + 1 < lines.count ? lines[index + 1].at : lines[index].at + 1,
-                      media: media, contentColor: .white, size: 11)
-                .frame(height: 36)
+                      media: media, contentColor: .white, size: controller.floatingLyricsSize * 0.37)
+                .frame(height: controller.floatingLyricsSize * 1.2)
         } else {
             SungText(line: lines[index], media: media, color: .white, resting: 0.5)
-                .font(.system(size: 30, weight: .bold))
+                .font(.system(size: controller.floatingLyricsSize, weight: .bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)

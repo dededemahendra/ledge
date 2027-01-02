@@ -33,6 +33,15 @@ struct GeneralSettings: View {
                     Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
                         .labelsHidden()
                 }
+                SettingsRow("Icon style", symbol: "pencil", scene: .hoverCard, director: director) {
+                    Picker("Icon style", selection: Binding(get: { settings.iconStyle }, set: { settings.iconStyle = $0 })) {
+                        Text("Hand-drawn").tag(IconStyle.drawn)
+                        Text("Standard").tag(IconStyle.standard)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
             }
             Section {
                 SettingsRow("Open the island on hover",
@@ -243,20 +252,42 @@ struct MediaSettings: View {
                     Toggle("Lyrics", isOn: playing(\.showsLyrics, .lyrics, settings: settings, director: director))
                         .labelsHidden()
                 }
-                // Both are ways to show the lyrics: nothing to choose without them.
-                if settings.showsLyrics {
-                    SettingsRow("Lyrics on the open card", symbol: "text.below.photo.fill") {
-                        Toggle("Lyrics on the open card", isOn: Binding(get: { settings.showsLyricsOnCard }, set: { settings.showsLyricsOnCard = $0 }))
-                            .labelsHidden()
-                    }
-                    SettingsRow("Floating lyrics", detail: "On the screen while music plays. Hold ⌘ and drag to move them.",
-                                symbol: "dock.rectangle") {
-                        Toggle("Floating lyrics", isOn: Binding(get: { settings.showsFloatingLyrics }, set: { settings.showsFloatingLyrics = $0 }))
-                            .labelsHidden()
-                    }
-                }
             } footer: {
                 Text("macOS asks once to let Ledge hear system audio. No sound is recorded or sent.")
+            }
+            // Ways to show the lyrics: nothing to choose without them.
+            if settings.showsLyrics {
+                Section {
+                    lyricsRow("Line under the notch", "text.aligncenter", \.showsLyricLine)
+                    lyricsRow("Lyrics on the open card", "text.below.photo.fill", \.showsLyricsOnCard)
+                    lyricsRow("Light follows the singing", "lightbulb.fill", \.sweepsLyrics,
+                              detail: "Letter by letter, at a guessed pace. Off uses less processor.")
+                } header: {
+                    Text("Lyrics")
+                }
+                Section {
+                    lyricsRow("Floating lyrics", "dock.rectangle", \.showsFloatingLyrics,
+                              detail: "On the screen while music plays. Hold ⌘ and drag to move them.")
+                    if settings.showsFloatingLyrics {
+                        SettingsRow("Text size", symbol: "textformat.size") {
+                            Picker("Text size", selection: Binding(get: { settings.floatingLyricsSize }, set: { settings.floatingLyricsSize = $0 })) {
+                                Text("Small").tag(LyricsSize.small)
+                                Text("Medium").tag(LyricsSize.medium)
+                                Text("Large").tag(LyricsSize.large)
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .fixedSize()
+                        }
+                        lyricsRow("Show the next line", "text.line.last.and.arrowtriangle.forward", \.floatingLyricsShowsNext)
+                        SettingsRow("Position", symbol: "arrow.uturn.backward") {
+                            Button("Reset") { settings.floatingLyricsCenter = nil }
+                                .disabled(settings.floatingLyricsCenter == nil)
+                        }
+                    }
+                } header: {
+                    Text("Floating lyrics")
+                }
             }
             Section {
                 sourceRows(AppSettings.knownMusicSources, content: content)
@@ -268,6 +299,14 @@ struct MediaSettings: View {
             } header: {
                 Text("Video from")
             }
+        }
+    }
+
+    private func lyricsRow(_ title: String, _ symbol: String, _ keyPath: ReferenceWritableKeyPath<AppSettings, Bool>,
+                           detail: String? = nil) -> some View {
+        SettingsRow(title, detail: detail, symbol: symbol) {
+            Toggle(title, isOn: Binding(get: { settings[keyPath: keyPath] }, set: { settings[keyPath: keyPath] = $0 }))
+                .labelsHidden()
         }
     }
 

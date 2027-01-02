@@ -708,6 +708,7 @@ public struct NotchRootView: View {
                 // One view for every line: only the words inside change.
                 LyricCaptionView(lyric: lyric, lines: controller.lyricLines, media: controller.media,
                                  contentColor: contentColor, reduceMotion: controller.reduceMotion)
+                    .environment(\.sweepsLyrics, controller.sweepsLyrics)
                     .frame(width: parameters.width, height: parameters.height - row.height)
                     .transition(BlurReplaceTransition(configuration: .downUp).combined(with: OffsetTransition(CGSize(width: 0, height: 6))))
             } else if let caption = controller.captionText {
@@ -1118,6 +1119,12 @@ public struct NotchRootView: View {
     private static let batteryTip = CGSize(width: 1.5, height: 4)
     private static let batteryBoltSize: CGFloat = 7.5
 
+    private static func batteryOutline(isPlain: Bool) -> Path {
+        let rect = CGRect(origin: .zero, size: batteryBody).insetBy(dx: batteryRim / 2, dy: batteryRim / 2)
+        return isPlain ? Path(roundedRect: rect, cornerRadius: batteryCorner - batteryRim / 2, style: .continuous)
+            : Doodle.box(rect.minX, rect.minY, rect.maxX, rect.maxY, corner: batteryCorner)
+    }
+
     private func batteryGlyph(level: Double, fill: Color, bolt: Bool) -> some View {
         let level = min(1, max(0, level))
         let rim = contentColor.opacity(0.45)
@@ -1125,8 +1132,7 @@ public struct NotchRootView: View {
         let cell = CGSize(width: Self.batteryBody.width - inset * 2, height: Self.batteryBody.height - inset * 2)
         return HStack(spacing: 1) {
             // Hand-drawn like the icons (2027-01-02).
-            Doodle.box(Self.batteryRim / 2, Self.batteryRim / 2, Self.batteryBody.width - Self.batteryRim / 2,
-                       Self.batteryBody.height - Self.batteryRim / 2, corner: Self.batteryCorner)
+            Self.batteryOutline(isPlain: Ink.shared.isPlain)
                 .stroke(rim, lineWidth: Self.batteryRim)
                 .frame(width: Self.batteryBody.width, height: Self.batteryBody.height)
                 .overlay {
@@ -1525,6 +1531,7 @@ public struct NotchRootView: View {
                 outputs: controller.outputs,
                 artworkImage: controller.mediaArtworkImage,
                 lyrics: controller.isLyricsPanelShowing ? controller.lyricLines : [],
+                sweepsLyrics: controller.sweepsLyrics,
                 outputPickerOpen: controller.isOutputPickerOpen,
                 toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) }
             )

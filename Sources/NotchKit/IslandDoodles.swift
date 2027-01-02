@@ -26,7 +26,7 @@ struct IslandIcon: View {
     static func thinnest(_ size: CGFloat) -> CGFloat { min(1.35, size * 0.2) }
 
     var body: some View {
-        if let doodle = Doodle.named(symbol) {
+        if let doodle = Doodle.shown(symbol) {
             DoodleView(doodle: doodle, size: size * Self.box, style: AnyShapeStyle(.foreground),
                        thinnest: Self.thinnest(size), level: level)
         } else {

@@ -16,7 +16,7 @@ public enum CallTile {
         let bounds = NSRect(x: 0, y: 0, width: side, height: side)
         color.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: side * 0.22, yRadius: side * 0.22).fill()
-        if let doodle = Doodle.named(symbol) {
+        if let doodle = Doodle.shown(symbol) {
             // Flipped: a drawing counts down from its top.
             let scale = side * 0.58 / Doodle.side, inset = side * 0.21
             let place = CGAffineTransform(a: scale, b: 0, c: 0, d: -scale, tx: inset, ty: side - inset)

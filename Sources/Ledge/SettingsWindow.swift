@@ -134,7 +134,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     /// Words for what is inside, so the sidebar's search finds it.
     var keywords: [String] {
         switch self {
-        case .general:     return ["shortcut", "keyboard", "hotkey", "update", "login"]
+        case .general:     return ["shortcut", "keyboard", "hotkey", "update", "login", "icon style", "hand-drawn"]
         case .island:      return ["notch", "hover", "pill"]
         case .media:       return ["music", "audio", "visualizer", "bars", "creature", "cat", "song", "lyrics", "floating"]
         case .calendar:    return ["meeting", "reminder", "event"]

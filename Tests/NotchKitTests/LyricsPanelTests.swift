@@ -80,3 +80,14 @@ private let lines = [LyricLine(at: 5, text: "One"), LyricLine(at: 8, text: ""), 
     #expect(sweep.changes(media: song(true, at: 30), now: now) == [now])
     #expect(sweep.changes(media: song(false, at: 10), now: now) == [now])
 }
+
+@MainActor
+@Test func theLineUnderTheNotchCanBeHidden() {
+    let c = NotchController(metrics: NotchMetrics(notchRect: CGRect(x: 0, y: 0, width: 179, height: 32)))
+    c.setMedia(MediaPresentation(title: "S", artist: nil, artwork: nil, isPlaying: true, elapsed: 0, duration: 60))
+    c.setActivities([.init(id: NotchController.mediaActivityID, title: "S")], overflow: 0)
+    c.setLyric("One")
+    #expect(c.hasCaption)
+    c.showsLyricLine = false
+    #expect(!c.hasCaption)
+}

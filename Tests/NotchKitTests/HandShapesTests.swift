@@ -53,3 +53,13 @@ import Testing
         #expect(bar.insetBy(dx: -1, dy: -0.01).contains(HandBar(turn: turn).path(in: bar).boundingRect))
     }
 }
+
+@Test func plainShapesAreTrue() {
+    let rect = CGRect(x: 0, y: 0, width: 14, height: 14)
+    let ring = HandArc(isPlain: true).path(in: rect).boundingRect
+    #expect(abs(ring.width - 14) < 0.05 && abs(ring.height - 14) < 0.05)
+    let quarter = HandArc(length: 0.25, isPlain: true).path(in: rect).boundingRect
+    #expect(quarter.minX > 6.9 && quarter.maxY < 7.2, "clockwise from the top: \(quarter)")
+    #expect(HandStroke(isPlain: true).path(in: CGRect(x: 0, y: 0, width: 300, height: 4)).boundingRect.height < 0.01)
+    #expect(LevelBars.stroke(1, level: 1, barWidth: 2, gap: 2, height: 16, isPlain: true).boundingRect.width < 0.01)
+}

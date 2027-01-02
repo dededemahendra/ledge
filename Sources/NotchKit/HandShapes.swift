@@ -7,19 +7,27 @@ struct HandArc: Shape {
     var start: Double = 0
     var length: Double = 1
 
+    /// Plain as the user picked it, read where the shape is made.
+    var isPlain = Ink.shared.isPlain
+
     var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(start, length) }
         set { start = newValue.first; length = newValue.second }
     }
 
     func path(in rect: CGRect) -> Path {
-        let whole = Self.loop(in: rect)
+        let whole = isPlain ? Self.circle(in: rect) : Self.loop(in: rect)
         guard length < 1 else { return whole }
         guard length > 0 else { return Path() }
         let from = start - start.rounded(.down), to = from + length
         var path = whole.trimmedPath(from: from, to: min(to, 1))
         if to > 1 { path.addPath(whole.trimmedPath(from: 0, to: to - 1)) }
         return path
+    }
+
+    private static func circle(in rect: CGRect) -> Path {
+        Path { $0.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: min(rect.width, rect.height) / 2,
+                         startAngle: .degrees(-90), endAngle: .degrees(270), clockwise: false) }
     }
 
     /// Further off true than `Doodle.ring`: at 14 pt that one reads as a compass's.
@@ -45,6 +53,9 @@ struct HandStroke: Shape {
     var turn = 0
     var swing: CGFloat = 0.75
 
+    /// Plain as the user picked it, read where the shape is made.
+    var isPlain = Ink.shared.isPlain
+
     var animatableData: Double {
         get { end }
         set { end = newValue }
@@ -55,6 +66,12 @@ struct HandStroke: Shape {
         // Inside its room by the marker's round ends.
         let inset = min(1.5, rect.width / 2)
         let left = rect.minX + inset, width = rect.width - 2 * inset
+        if isPlain {
+            return Path { path in
+                path.move(to: CGPoint(x: left, y: rect.midY))
+                path.addLine(to: CGPoint(x: left + width * min(1, end), y: rect.midY))
+            }
+        }
         let steps = max(2, Int((width / 30).rounded()))
         let reach: [CGFloat] = [0.9, -0.7, 1, -1, 0.6, -0.95, 0.8]
         let along: [CGFloat] = [0.1, -0.14, 0.06, 0.16, -0.1]
@@ -77,8 +94,14 @@ struct HandStroke: Shape {
 struct HandLoop: Shape {
     var turn = 0
 
+    /// Plain as the user picked it, read where the shape is made.
+    var isPlain = Ink.shared.isPlain
+
     func path(in rect: CGRect) -> Path {
         let radius = min(rect.width, rect.height) / 2
+        if isPlain {
+            return Path(ellipseIn: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
+        }
         let starts: [CGFloat] = [-1.9, -0.9, -2.6, -1.4]
         let start = starts[turn % 4], phase = CGFloat(turn % 5)
         var flat: [CGFloat] = []
@@ -96,8 +119,11 @@ struct HandLoop: Shape {
 struct HandBar: Shape {
     var turn = 0
 
+    /// Plain as the user picked it, read where the shape is made.
+    var isPlain = Ink.shared.isPlain
+
     func path(in rect: CGRect) -> Path {
-        let side: CGFloat = turn.isMultiple(of: 2) ? 1 : -1
+        let side: CGFloat = isPlain ? 0 : turn.isMultiple(of: 2) ? 1 : -1
         var path = Path()
         path.move(to: CGPoint(x: rect.midX + 0.7 * side, y: rect.minY))
         path.addQuadCurve(to: CGPoint(x: rect.midX - 0.3 * side, y: rect.maxY),

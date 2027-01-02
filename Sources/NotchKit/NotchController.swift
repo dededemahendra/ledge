@@ -364,11 +364,17 @@ public final class NotchController {
     public func setLyricLines(_ lines: [LyricLine]) { lyricLines = lines }
     /// The user's choice to have them there. `AppModel` sets it from the setting.
     public var showsLyricsOnCard = true
+    /// The line under the closed island, the light along the line being sung, and
+    /// how the floating words look: the user's choices too.
+    public var showsLyricLine = true
+    public var sweepsLyrics = true
+    public var floatingLyricsSize: CGFloat = 30
+    public var floatingLyricsShowsNext = true
     /// The card has the words under its controls; the output list takes their place.
     public var isLyricsPanelShowing: Bool {
         state == .expanded && panel == .media && media != nil && showsLyricsOnCard && !lyricLines.isEmpty && !isOutputPickerOpen
     }
-    var isLyricShowing: Bool { state == .activity && lyric != nil && isMediaLeading && !isCaptionShowing }
+    var isLyricShowing: Bool { state == .activity && showsLyricLine && lyric != nil && isMediaLeading && !isCaptionShowing }
     /// One width for every line, so the island holds still while they change.
     static let lyricWidth: CGFloat = 320
 

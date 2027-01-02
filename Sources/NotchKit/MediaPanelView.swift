@@ -53,6 +53,7 @@ struct MediaPanelView: View {
     let artworkImage: NSImage?
     /// The song's lines, when the card has room for them (2027-01-02).
     let lyrics: [LyricLine]
+    let sweepsLyrics: Bool
 
     /// The cascade (2026-09-29): on appear the header, the scrubber and the
     /// controls rise 6pt into place with a slight stagger, the way the
@@ -123,6 +124,7 @@ struct MediaPanelView: View {
         outputs: [OutputOption] = [],
         artworkImage: NSImage? = nil,
         lyrics: [LyricLine] = [],
+        sweepsLyrics: Bool = true,
         outputPickerOpen: Bool = false,
         toggleOutputs: @escaping () -> Void = {}
     ) {
@@ -135,6 +137,7 @@ struct MediaPanelView: View {
         self.outputs = outputs
         self.artworkImage = artworkImage
         self.lyrics = lyrics
+        self.sweepsLyrics = sweepsLyrics
         self.outputPickerOpen = outputPickerOpen
         self.toggleOutputs = toggleOutputs
         var startRevealed = reduceMotion
@@ -156,6 +159,7 @@ struct MediaPanelView: View {
             if !lyrics.isEmpty {
                 LyricsPanelView(lines: lyrics, media: media, contentColor: contentColor, reduceMotion: reduceMotion,
                                 seek: seekToLine)
+                    .environment(\.sweepsLyrics, sweepsLyrics)
                     .transition(.opacity)
             }
             // The output list grows the card downward (the island's height

@@ -48,6 +48,11 @@ public final class AppSettings {
         public static let showsLyricsOnCard = "showsLyricsOnCard"
         public static let showsFloatingLyrics = "showsFloatingLyrics"
         public static let floatingLyricsCenter = "floatingLyricsCenter"
+        public static let showsLyricLine = "showsLyricLine"
+        public static let sweepsLyrics = "sweepsLyrics"
+        public static let floatingLyricsSize = "floatingLyricsSize"
+        public static let floatingLyricsShowsNext = "floatingLyricsShowsNext"
+        public static let iconStyle = "iconStyle"
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
         public static let agentRunningStyle = "agentRunningStyle"
@@ -172,6 +177,13 @@ public final class AppSettings {
     public var showsLyricsOnCard: Bool { didSet { save(showsLyricsOnCard, Key.showsLyricsOnCard) } }
     /// With lyrics on, the words on the screen itself (2027-01-02).
     public var showsFloatingLyrics: Bool { didSet { save(showsFloatingLyrics, Key.showsFloatingLyrics) } }
+    /// The line under the closed island, and the light along the line being sung.
+    public var showsLyricLine: Bool { didSet { save(showsLyricLine, Key.showsLyricLine) } }
+    public var sweepsLyrics: Bool { didSet { save(sweepsLyrics, Key.sweepsLyrics) } }
+    public var floatingLyricsSize: LyricsSize { didSet { save(floatingLyricsSize.rawValue, Key.floatingLyricsSize) } }
+    public var floatingLyricsShowsNext: Bool { didSet { save(floatingLyricsShowsNext, Key.floatingLyricsShowsNext) } }
+    /// Icons, rings and lines by hand or plain, everywhere (2027-01-02).
+    public var iconStyle: IconStyle { didSet { save(iconStyle.rawValue, Key.iconStyle) } }
     /// Where the user dragged those to, x then y; nil until they do.
     public var floatingLyricsCenter: [Double]? { didSet { save(floatingLyricsCenter, Key.floatingLyricsCenter) } }
     /// Bars that move with the sound, in the ear and behind the card
@@ -248,6 +260,11 @@ public final class AppSettings {
         showsLyrics = defaults.object(forKey: Key.showsLyrics) as? Bool ?? false
         showsLyricsOnCard = defaults.object(forKey: Key.showsLyricsOnCard) as? Bool ?? true
         showsFloatingLyrics = defaults.object(forKey: Key.showsFloatingLyrics) as? Bool ?? false
+        showsLyricLine = defaults.object(forKey: Key.showsLyricLine) as? Bool ?? true
+        sweepsLyrics = defaults.object(forKey: Key.sweepsLyrics) as? Bool ?? true
+        floatingLyricsSize = defaults.string(forKey: Key.floatingLyricsSize).flatMap(LyricsSize.init(rawValue:)) ?? .medium
+        floatingLyricsShowsNext = defaults.object(forKey: Key.floatingLyricsShowsNext) as? Bool ?? true
+        iconStyle = defaults.string(forKey: Key.iconStyle).flatMap(IconStyle.init(rawValue:)) ?? .drawn
         floatingLyricsCenter = defaults.object(forKey: Key.floatingLyricsCenter) as? [Double]
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
@@ -290,12 +307,32 @@ public final class AppSettings {
         if enabled { mediaSources.insert(id) } else { mediaSources.remove(id) }
     }
 
-    private func save(_ value: Any, _ key: String) {
-        defaults.set(value, forKey: key)
+    /// Nil takes the key out.
+    private func save(_ value: Any?, _ key: String) {
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
         onChange?()
     }
 }
 
+
+/// How icons are drawn (2027-01-02).
+public enum IconStyle: String, CaseIterable, Sendable {
+    case drawn
+    case standard
+}
+
+/// How large the floating lyrics are (2027-01-02).
+public enum LyricsSize: String, CaseIterable, Sendable {
+    case small, medium, large
+
+    public var points: Double {
+        switch self {
+        case .small: 22
+        case .medium: 30
+        case .large: 40
+        }
+    }
+}
 
 /// What a running agent looks like (2026-12-16).
 public enum AgentRunningStyle: String, CaseIterable, Sendable {

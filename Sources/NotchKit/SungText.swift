@@ -51,11 +51,25 @@ struct SungText: View {
     let color: Color
     /// How bright a letter still to come is.
     var resting: Double = 0.4
+    private var _sweeps = Environment(\.sweepsLyrics)
+
+    init(line: LyricLine, media: MediaPresentation, color: Color, resting: Double = 0.4) {
+        self.line = line
+        self.media = media
+        self.color = color
+        self.resting = resting
+    }
 
     var body: some View {
         let sweep = LineSweep(line)
-        TimelineView(.explicit(sweep.changes(media: media, now: Date()))) { context in
-            Text(text(sweep, at: media.position(at: max(context.date, Date()))))
+        Group {
+            if _sweeps.wrappedValue {
+                TimelineView(.explicit(sweep.changes(media: media, now: Date()))) { context in
+                    Text(text(sweep, at: media.position(at: max(context.date, Date()))))
+                }
+            } else {
+                Text(line.text).foregroundStyle(color)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line.text)

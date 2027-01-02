@@ -15,7 +15,7 @@ public struct SettingsIcon: View {
     }
 
     public var body: some View {
-        if let doodle = Doodle.named(symbol) {
+        if let doodle = Doodle.shown(symbol) {
             DoodleView(doodle: doodle, size: size)
         } else {
             Image(systemName: symbol)

@@ -74,14 +74,14 @@ struct LevelBars: View {
 
     /// One bar's line, its round ends within `height`. How a bar leans is its
     /// own and never changes: only its length follows the music.
-    nonisolated static func stroke(_ index: Int, level: Float, barWidth: CGFloat, gap: CGFloat, height: CGFloat) -> Path {
+    nonisolated static func stroke(_ index: Int, level: Float, barWidth: CGFloat, gap: CGFloat, height: CGFloat, isPlain: Bool = false) -> Path {
         let lean: [CGFloat] = [0.3, -0.35, 0.15, 0.4, -0.3]
         let bow: [CGFloat] = [-0.6, 0.55, -0.45, 0.6, 0.5]
         let shift: [CGFloat] = [0.5, -0.6, 0.2, -0.4, 0.6]
         let full = CGFloat(min(max(level, 0), 1)) * height
         let length = max(0.1, full - barWidth)
         // A short one is a dot, straight and in the middle.
-        let hand = min(1, length / 6)
+        let hand = isPlain ? 0 : min(1, length / 6)
         let room = max(0, (height - barWidth - length) / 2)
         let x = CGFloat(index) * (barWidth + gap) + barWidth / 2
         let y = height / 2 + min(room, max(-room, shift[index % 5] * hand))
@@ -93,9 +93,10 @@ struct LevelBars: View {
     }
 
     private func bars(_ heights: [Float]) -> some View {
-        Canvas { context, size in
+        let isPlain = Ink.shared.isPlain
+        return Canvas { context, size in
             for (index, value) in heights.enumerated() {
-                context.stroke(Self.stroke(index, level: value, barWidth: barWidth, gap: gap, height: size.height),
+                context.stroke(Self.stroke(index, level: value, barWidth: barWidth, gap: gap, height: size.height, isPlain: isPlain),
                                with: .color(color), style: StrokeStyle(lineWidth: barWidth, lineCap: .round))
             }
         }
