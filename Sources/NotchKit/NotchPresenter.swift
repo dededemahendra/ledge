@@ -269,6 +269,12 @@ public final class NotchPresenter {
         syncWindowToVisibility()
     }
 
+    /// The shortcut's toggle (2027-01-02): any card, not only now-playing.
+    public func toggleCard() {
+        controller.toggleCard()
+        syncWindowToVisibility()
+    }
+
     /// The shared action behind click-outside and Escape dismissal. Routes
     /// through the presenter rather than `controller.dismiss()` alone, so
     /// the window resyncs — see `toggle()`.

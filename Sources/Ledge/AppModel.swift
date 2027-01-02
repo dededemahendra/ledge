@@ -190,6 +190,7 @@ final class AppModel {
         agents.onChange = { [weak self] in self?.publishAgentPanel() }
         connectAudioLevels()
 
+        shortcuts.onPress = { [weak self] in self?.handle($0) }
         settings.onChange = { [weak self] in self?.applySettings() }
         applySettings()
 
@@ -259,6 +260,7 @@ final class AppModel {
         power.stop()
         media.stop()
         device.stop()
+        shortcuts.set([:])
     }
 
     // MARK: - Updates (2026-10-22)
@@ -390,6 +392,22 @@ final class AppModel {
         case .start where audioMeter.state != .unavailable: audioMeter.start()
         case .stop: audioMeter.stop()
         default: break
+        }
+    }
+
+    // MARK: - Shortcuts (2027-01-02)
+
+    private let shortcuts = GlobalShortcuts()
+
+    private func handle(_ shortcut: ShortcutAction) {
+        guard !presenter.isLocked else { return }
+        switch shortcut {
+        case .openCard: presenter.toggleCard()
+        case .goToAgent:
+            // The one that has waited longest, as the card's hero.
+            let waiting = agents.sessions.sessions.filter { if case .waiting = $0.state { true } else { false } }
+            if let session = waiting.min(by: { $0.stateSince < $1.stateSince }) { agents.focus(sessionID: session.id) }
+        case .muteCall: if callLiveApp != nil { call.toggleMute() }
         }
     }
 
@@ -1211,6 +1229,7 @@ final class AppModel {
     private func applySettings() {
         hud.setSuppressStockOSD(settings.showsVolumeBrightness)
         device.setWatchesBatteries(settings.showsLowPeripherals)
+        shortcuts.set(settings.isRecordingShortcut ? [:] : settings.shortcuts)
         reconsiderAudioLevels()
         presenter.controller.showsCreature = settings.showsCreature
         presenter.controller.agentRunsAsSpinner = settings.agentRunningStyle == .spinner

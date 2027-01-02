@@ -60,12 +60,31 @@ struct GeneralSettings: View {
                 }
             }
             Section {
+                ForEach(ShortcutAction.allCases, id: \.self) { action in
+                    SettingsRow(action.title, symbol: Self.symbol(action)) {
+                        ShortcutRecorder(action: action, settings: settings)
+                    }
+                }
+            } header: {
+                Text("Shortcuts")
+            }
+            Section {
                 SettingsRow("Check for updates",
                             symbol: "arrow.down.circle.fill", scene: .update, director: director) {
                     Toggle("Check for updates", isOn: playing(\.checksForUpdates, .update, settings: settings, director: director))
                         .labelsHidden()
                 }
             }
+        }
+    }
+}
+
+extension GeneralSettings {
+    static func symbol(_ action: ShortcutAction) -> String {
+        switch action {
+        case .openCard:  "rectangle.topthird.inset.filled"
+        case .goToAgent: "asterisk"
+        case .muteCall:  "phone.fill"
         }
     }
 }

@@ -503,7 +503,7 @@ public final class NotchController {
     public func setCalendarMode(_ data: CalendarModeData?) {
         guard data != calendarMode else { return }
         calendarMode = data
-        if calendarMode == nil, panel == .calendar { panel = .media }
+        if calendarMode == nil, panel == .calendar { leaveMissingPanel() }
         recomputeState()
     }
 
@@ -514,7 +514,7 @@ public final class NotchController {
     public func setGitHubPanel(_ data: GitHubPanelData?) {
         guard data != githubPanel else { return }
         githubPanel = data
-        if githubPanel == nil, panel == .github { panel = .media }
+        if githubPanel == nil, panel == .github { leaveMissingPanel() }
         recomputeState()
     }
 
@@ -524,7 +524,7 @@ public final class NotchController {
     public func setCallPanel(_ data: CallPanelData?) {
         guard data != callPanel else { return }
         callPanel = data
-        if callPanel == nil, panel == .call { panel = .media }
+        if callPanel == nil, panel == .call { leaveMissingPanel() }
         recomputeState()
     }
 
@@ -535,8 +535,16 @@ public final class NotchController {
     public func setAgentPanel(_ data: AgentPanelData?) {
         guard data != agentPanel else { return }
         agentPanel = data
-        if agentPanel == nil, panel == .agents { panel = .media }
+        if agentPanel == nil, panel == .agents { leaveMissingPanel() }
         recomputeState()
+    }
+
+    /// The open card's data went away: back to now-playing, and with nothing
+    /// playing a pin lets go (2027-01-02: any card can be pinned now) rather
+    /// than hold an empty slab open.
+    private func leaveMissingPanel() {
+        panel = .media
+        if media == nil { isPinnedOpen = false }
     }
 
     #if DEBUG
@@ -845,20 +853,39 @@ public final class NotchController {
             if part == .tab {
                 if let tabPanel { panel = tabPanel }
             } else {
-                // A live activity's card is what its hover opens.
-                if leadHasCard { panel = .liveActivity }
-                // So does a GitHub item's, the way a Live Activity's card opens
-                // (2026-10-22).
-                if isAnyGitHubLeading, githubPanel != nil { panel = .github }
-                // And an agent item's (2026-10-23).
-                if isAnyAgentLeading, agentPanel != nil { panel = .agents }
-                // And a call's (2026-10-22).
-                if isCallLeading, callPanel != nil { panel = .call }
+                if let leadPanel { panel = leadPanel }
             }
         }
         // Leaving puts the card back on now-playing for next time, unless
         // it is pinned where it is.
         if !hovered, !isPinnedOpen { panel = .media }
+        recomputeState()
+    }
+
+    /// The lead's own card, which its hover opens: a live activity's, a GitHub
+    /// item's (2026-10-22), an agent item's (2026-10-23), a call's (2026-10-22).
+    private var leadPanel: Panel? {
+        if isCallLeading, callPanel != nil { return .call }
+        if isAnyAgentLeading, agentPanel != nil { return .agents }
+        if isAnyGitHubLeading, githubPanel != nil { return .github }
+        if leadHasCard { return .liveActivity }
+        return nil
+    }
+
+    /// The shortcut's way in (2027-01-02): pins open the card a hover would
+    /// open, or the first there is, and closes it the second time.
+    public func toggleCard() {
+        guard !isLocked, metrics.notchRect.width > 0 else { return }
+        if state == .expanded, isPinnedOpen {
+            dismiss()
+            return
+        }
+        // One already open under the pointer stays on what it shows.
+        if state != .expanded {
+            guard let target = leadPanel ?? (media != nil ? .media : availablePanels.first) else { return }
+            panel = target
+        }
+        isPinnedOpen = true
         recomputeState()
     }
 
@@ -1027,9 +1054,7 @@ public final class NotchController {
             tabAttention += 1
         }
         self.tab = tab
-        if panel == .liveActivity, !hasPanelContent {
-            panel = .media
-        }
+        if panel == .liveActivity, !hasPanelContent { leaveMissingPanel() }
         self.overflowCount = max(0, overflow)
         setActivityCount(activities.count + max(0, overflow))
         // A blip landing on an island that does not change shape — the

@@ -1615,3 +1615,33 @@ private func openAgentsCard(_ data: AgentPanelData) -> NotchController {
     let crowded = openAgentsCard(AgentPanelData(hero: nil, rows: (0..<9).map(heroRow)))
     #expect(crowded.parameters.height <= crowded.metrics.expanded.height, "no hero, nine rows")
 }
+
+// MARK: - The card's shortcut (2027-01-02)
+
+@MainActor
+@Test func theShortcutPinsWhatAHoverWouldOpenAndClosesItAgain() {
+    let c = makeController()
+    c.toggleCard()
+    #expect(c.state == .hidden, "nothing to open")
+    c.setCalendarMode(CalendarModeData(now: Date(), calendar: .current, markedDays: [], items: []))
+    c.toggleCard()
+    #expect(c.state == .expanded && c.panel == .calendar && c.isPinnedOpen)
+    c.toggleCard()
+    #expect(c.state == .hidden && !c.isPinnedOpen)
+    c.setMedia(someMedia())
+    c.toggleCard()
+    #expect(c.panel == .media)
+    c.dismiss()
+    c.setLocked(true)
+    c.toggleCard()
+    #expect(!c.isPinnedOpen)
+}
+
+@MainActor
+@Test func aPinnedCardWhoseDataGoesAwayLetsGo() {
+    let c = makeController()
+    c.setCalendarMode(CalendarModeData(now: Date(), calendar: .current, markedDays: [], items: []))
+    c.toggleCard()
+    c.setCalendarMode(nil)
+    #expect(c.state == .hidden && !c.isPinnedOpen)
+}

@@ -17,7 +17,7 @@ import AppKit
         }
     }
     // Search words that happen to be symbols, and the list's own delete button.
-    names.subtract(["cat", "pill", "minus.circle.fill"])
+    names.subtract(["cat", "pill", "keyboard", "minus.circle.fill"])
     let symbols = names.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil }
     #expect(symbols.count > 30)
     for symbol in symbols.sorted() {

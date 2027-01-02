@@ -43,6 +43,7 @@ public final class AppSettings {
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
         public static let agentRunningStyle = "agentRunningStyle"
+        public static let shortcuts = "shortcuts"
         public static let mediaSources = "mediaSources"
         /// Every source Settings has ever offered, so one added later
         /// (browsers, 2026-11-18) arrives on rather than silently off.
@@ -154,6 +155,23 @@ public final class AppSettings {
     /// How a running agent shows in the island and its tab (2026-12-16): Claude's
     /// mark, as before, or a ring that spins. The mark until the user picks.
     public var agentRunningStyle: AgentRunningStyle { didSet { save(agentRunningStyle.rawValue, Key.agentRunningStyle) } }
+    /// Global shortcuts (2027-01-02): none until the user picks them.
+    public private(set) var shortcuts: [ShortcutAction: KeyShortcut] {
+        didSet {
+            let named = Dictionary(uniqueKeysWithValues: shortcuts.map { ($0.key.rawValue, $0.value) })
+            save((try? JSONEncoder().encode(named)) ?? Data(), Key.shortcuts)
+        }
+    }
+    /// While Settings waits for the keys of one, none of them fires.
+    public var isRecordingShortcut = false { didSet { onChange?() } }
+
+    /// One set of keys does one thing: the action that had them loses them.
+    public func setShortcut(_ shortcut: KeyShortcut?, for action: ShortcutAction) {
+        var changed = shortcuts.filter { shortcut == nil || $0.value != shortcut }
+        changed[action] = shortcut
+        shortcuts = changed
+    }
+
     /// Enabled music apps' bundle identifiers.
     public var mediaSources: Set<String> { didSet { save(Array(mediaSources).sorted(), Key.mediaSources) } }
     public var calendarLeadMinutes: Int { didSet { save(calendarLeadMinutes, Key.calendarLeadMinutes) } }
@@ -197,6 +215,8 @@ public final class AppSettings {
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
         agentRunningStyle = (defaults.string(forKey: Key.agentRunningStyle)).flatMap(AgentRunningStyle.init(rawValue:)) ?? .logo
+        let named = (defaults.data(forKey: Key.shortcuts)).flatMap { try? JSONDecoder().decode([String: KeyShortcut].self, from: $0) } ?? [:]
+        shortcuts = Dictionary(uniqueKeysWithValues: named.compactMap { name, keys in ShortcutAction(rawValue: name).map { ($0, keys) } })
         let known = Set(Self.knownMediaSources.map(\.id))
         if let stored = defaults.object(forKey: Key.mediaSources) as? [String] {
             // A list saved before the offered key existed was offered the music apps only.
