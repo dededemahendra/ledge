@@ -148,8 +148,7 @@ struct CalendarPanelView: View {
         let color = color(of: item)
         return Button { open(item) } label: {
             HStack(spacing: 4) {
-                Image(systemName: item.symbolName)
-                    .font(.system(size: 10.5, weight: .semibold))
+                IslandIcon(item.symbolName, size: 10.5, weight: .semibold)
                 Text(item.title)
                     .font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
@@ -193,19 +192,23 @@ struct CalendarPanelView: View {
 
     /// A reminder's hollow ring in its list's colour, or an event's bar in
     /// its calendar's; without one, the system grey the ear's ring uses.
-    /// Both in an 11 pt column, so the titles line up.
+    /// Both in an 11 pt column, so the titles line up; drawn by hand
+    /// (2027-01-02), no two rows quite alike.
     @ViewBuilder private func mark(_ item: UpcomingEvent) -> some View {
         let color = color(of: item)
+        // From its title: a row keeps its own hand as the list changes.
+        let turn = item.title.unicodeScalars.reduce(0) { $0 + Int($1.value) % 97 }
         switch item.kind {
         case .reminder:
-            Circle()
-                .strokeBorder(color, lineWidth: 1.5)
+            HandLoop(turn: turn)
+                .stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                .padding(0.75)
                 .frame(width: 11, height: 11)
         case .event:
-            Capsule()
-                .fill(color)
-                .frame(width: 3, height: 13)
-                .frame(width: 11)
+            HandBar(turn: turn)
+                .stroke(color, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                .frame(width: 3, height: 10.4)
+                .frame(width: 11, height: 13)
         }
     }
 
@@ -240,7 +243,7 @@ struct CalendarPanelView: View {
                 let isToday = day == data.today
                 let marked = data.markedDays.contains(day)
                 if isToday {
-                    Circle().fill(contentColor.opacity(0.92)).frame(width: 16, height: 16)
+                    HandArc().fill(contentColor.opacity(0.92)).frame(width: 17, height: 17)
                 }
                 Text("\(day)")
                     .font(.system(size: 10, weight: isToday ? .semibold : .regular))

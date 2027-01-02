@@ -63,7 +63,7 @@ struct AgentSettings: View {
                        symbol: "hand.raised.fill", \.agentWaiting, .agentWaiting)
                 SettingsRow("Allow or deny from the island",
                             detail: "Claude Code only, and only asks the card can show whole.",
-                            symbol: "checkmark.circle.fill", scene: .agentWaiting, director: director) {
+                            symbol: "switch.2", scene: .agentWaiting, director: director) {
                     Toggle("Allow or deny from the island", isOn: Binding(
                         get: { settings.agentAnswers },
                         set: { settings.agentAnswers = $0 }
@@ -71,9 +71,9 @@ struct AgentSettings: View {
                     .labelsHidden()
                 }
                 moment("Working",
-                       symbol: "asterisk", \.agentWorking, .agentWorking)
+                       symbol: "hammer.fill", \.agentWorking, .agentWorking)
                 SettingsRow("Working looks like",
-                            symbol: "circle.dashed") {
+                            symbol: "paintbrush.fill") {
                     Picker("Working looks like", selection: Binding(
                         get: { settings.agentRunningStyle },
                         set: { style in
@@ -89,7 +89,7 @@ struct AgentSettings: View {
                     .fixedSize()
                 }
                 moment("Finished its turn",
-                       symbol: "checkmark.circle.fill", \.agentFinished, .agentFinished)
+                       symbol: "flag.fill", \.agentFinished, .agentFinished)
                 moment("Failed",
                        symbol: "exclamationmark.triangle.fill", \.agentFailed, .agentFailed)
             } header: {

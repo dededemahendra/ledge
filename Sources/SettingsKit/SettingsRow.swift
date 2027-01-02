@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import NotchKit
 
 /// A settings icon, for the sidebar and for every row: hand-drawn since
 /// 2026-12-30, with no tile behind it. `symbol` is the SF Symbol it stands in

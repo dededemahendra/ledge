@@ -1,14 +1,18 @@
 import SwiftUI
 
-/// A settings icon drawn by hand (2026-12-30, user's call: "like claude website
-/// draw icon"): one marker-weight line with round ends, corners and circles a
+/// An icon drawn by hand, for the settings (2026-12-30, user's call: "like claude
+/// website draw icon") and the island (2027-01-02): one marker-weight line with round ends, corners and circles a
 /// little off true, and one part filled flat. Drawn in a 24 × 24 square, by the
 /// name of the SF Symbol each one stands in for; the shapes are Ledge's own.
-struct Doodle {
+public struct Doodle: Sendable {
     /// The part filled flat, under the line.
     var fill = Path()
     /// Everything the marker traces.
     var ink = Path()
+    /// Traced too, one after the other as a level rises: waves, rays.
+    var levels: [Path] = []
+    /// How strongly the flat part is filled: 1 is solid.
+    var wash: Double = 0.3
 
     static let side: CGFloat = 24
     static let lineWidth: CGFloat = 1.5
@@ -82,14 +86,16 @@ struct Doodle {
     }
 
     /// `parts` traced; `filled` traced too, over its flat fill.
-    private init(filled: [Path] = [], _ parts: [Path] = []) {
+    init(filled: [Path] = [], _ parts: [Path] = [], levels: [Path] = [], wash: Double = 0.3) {
+        self.levels = levels
+        self.wash = wash
         for path in filled { fill.addPath(path); ink.addPath(path) }
         for path in parts { ink.addPath(path) }
     }
 
     // MARK: The drawings
 
-    static func named(_ symbol: String) -> Doodle? { all[symbol] }
+    public static func named(_ symbol: String) -> Doodle? { all[symbol] ?? island[symbol] }
 
     private static let check = line([8, 12.4, 10.9, 15.3, 16.2, 8.9])
 
@@ -202,7 +208,6 @@ struct Doodle {
             filled: [ring(7.4, 15.8, 4.6)],
             [line([10.8, 12.5, 20, 3.4]), line([16, 7.4, 19.2, 10.4]), line([18.8, 4.6, 21.4, 7.2])]),
         "circle.dotted": dashes(count: 8, sweep: 0.3),
-        "circle.dashed": dashes(count: 5, sweep: 0.8),
         "checkmark.circle.fill": Doodle(filled: [ring(12, 12, 9.2, turn: 5)], [check]),
         "bubble.left.fill": Doodle(
             filled: [curve([12.4, 3.4, 18.6, 5.2, 21.2, 10.6, 19.4, 16.2, 13.4, 18.7, 8.8, 18.2, 3.6, 20.6, 5, 16.2, 2.9, 10.9, 6, 5.4], closed: true)],
@@ -234,6 +239,61 @@ struct Doodle {
              curve([21.1, 15.8, 21, 18.7, 20, 19.5, 16.7, 19.5]), curve([7.3, 19.7, 4, 19.5, 3, 18.7, 2.8, 15.7])]),
         "chevron.left.forwardslash.chevron.right": Doodle(
             [line([7, 6.8, 2.4, 12.1, 7.2, 17.3]), line([17, 6.6, 21.6, 11.8, 16.9, 17.2]), line([13.9, 4.4, 10.2, 19.7])]),
+
+        // So that no two menus or rows share one (2027-01-02)
+        "cpu.fill": Doodle(
+            filled: [box(9, 9, 15, 15, corner: 1)],
+            [box(5.4, 5.4, 18.6, 18.6, corner: 2),
+             line([9, 2.4, 9.1, 5.2]), line([15, 2.3, 14.9, 5.2]), line([9.1, 18.8, 9, 21.6]), line([14.9, 18.8, 15, 21.7]),
+             line([2.4, 9, 5.2, 9.1]), line([2.3, 15, 5.2, 14.9]), line([18.8, 9.1, 21.6, 9]), line([18.8, 14.9, 21.7, 15])]),
+        "checkmark.shield.fill": Doodle(
+            filled: [curve([12, 2.7, 15.6, 4.7, 20, 5.5, 20, 11.4, 17.4, 17.2, 12.1, 21.3, 6.7, 17.3, 4, 11.5, 4, 5.6, 8.4, 4.8], closed: true)],
+            [line([8.3, 12, 11, 14.8, 15.9, 8.8])]),
+        "music.note.list": Doodle(
+            filled: [ring(14.4, 18, 2.6)],
+            [line([17, 17.6, 16.9, 7.6, 21.2, 9.6]), line([2.9, 5.2, 13, 5]), line([2.8, 10.4, 12.9, 10.5]), line([2.9, 15.7, 8.8, 15.5])]),
+        "arrow.up.left.and.arrow.down.right": Doodle([
+            line([10.2, 10.3, 3.8, 3.7]), line([3.6, 9, 3.7, 3.6, 9.2, 3.7]),
+            line([13.8, 13.7, 20.2, 20.3]), line([20.4, 15, 20.3, 20.4, 14.8, 20.3])]),
+        "arrowshape.turn.up.right.fill": Doodle(
+            filled: [line([13.2, 4.2, 21.3, 10.6, 13.4, 17.2], closed: true)],
+            [curve([13.2, 10.7, 8.4, 11, 4.6, 14, 3, 19.8])]),
+        "mic.slash.fill": Doodle(
+            filled: [box(8.8, 2.8, 15.2, 13.8, corner: 3)],
+            [curve([5.2, 11.2, 6.8, 15.6, 12, 17.6, 17.2, 15.6, 18.8, 11]), line([12, 17.7, 12.1, 21.2]), line([3.4, 3.6, 20.6, 20.6])]),
+        "magnifyingglass": Doodle(
+            filled: [ring(10.2, 10.2, 6.8, turn: 2)],
+            [line([15.3, 15.2, 21, 21])]),
+        "shippingbox.fill": Doodle(
+            filled: [line([3.2, 7.4, 12, 11.8, 12.1, 21.4, 3.3, 16.8], closed: true)],
+            [line([3.2, 7.4, 12, 2.8, 20.8, 7.3, 12, 11.8]), line([20.8, 7.3, 20.7, 16.9, 12.1, 21.4]), line([7.5, 5.2, 16.3, 9.6])]),
+        "hourglass": Doodle(
+            filled: [line([7.4, 20.6, 12, 15.2, 16.7, 20.5], closed: true)],
+            [line([5, 3.2, 19, 3]), line([4.9, 20.8, 19.1, 20.9]),
+             curve([6.9, 3.2, 7.2, 7.6, 11.2, 12, 7.2, 16.4, 6.8, 20.7]), curve([17.1, 3.1, 16.8, 7.6, 12.8, 12, 16.8, 16.3, 17.2, 20.8])]),
+        "calendar.badge.clock": Doodle(
+            filled: [ring(16.9, 16.9, 4.6, turn: 2)],
+            [line([9.6, 19.6, 3.4, 19.4, 3.2, 5, 19.3, 4.8, 19.4, 9.6]), line([3.2, 9.4, 19.3, 9.3]),
+             line([7.6, 2.7, 7.7, 6.5]), line([14.9, 2.6, 14.8, 6.4]), line([16.9, 14.4, 16.8, 17.1, 18.8, 17.9])]),
+        "calendar.badge.checkmark": Doodle(
+            filled: [line([3.2, 9.8, 20.8, 9.7, 20.5, 20.7, 3.5, 20.4], closed: true)],
+            [line([3.2, 9.8, 3.3, 5.1, 20.6, 4.9, 20.8, 9.7]), line([7.9, 2.7, 8, 6.9]), line([16.2, 2.6, 16, 6.8]),
+             line([8.4, 15.3, 11, 17.7, 15.8, 12.7])]),
+        "switch.2": Doodle(
+            filled: [ring(16.9, 7, 2.5), ring(7.1, 17, 2.5, turn: 3)],
+            [box(2.8, 3, 21.2, 11, corner: 3.9), box(2.8, 13, 21.2, 21, corner: 3.9)]),
+        "hammer.fill": Doodle(
+            filled: [line([7.2, 4, 15.4, 3.6, 20.4, 7.4, 18.6, 9.6, 15.6, 8.7, 7.4, 9.2], closed: true)],
+            [line([10.2, 9.2, 10, 21, 13.3, 21.1, 13.4, 9]), line([7.2, 4.8, 4, 4.6, 4.1, 8.7, 7.3, 8.5])]),
+        "paintbrush.fill": Doodle(
+            filled: [curve([9.6, 13.2, 12, 15.4, 11.2, 19, 7.4, 20.9, 2.9, 20.3, 5, 18.2, 5.6, 14.9], closed: true)],
+            [line([9.4, 12.9, 19, 3.2, 21, 5.2, 12, 15.2])]),
+        "flag.fill": Doodle(
+            filled: [curve([5.2, 4.4, 9, 3.3, 13, 4.9, 19.8, 4, 17.6, 8.8, 19.9, 13.4, 13, 14.3, 9, 12.8, 5.3, 13.9], closed: true)],
+            [line([5.1, 2.8, 5.3, 21.3])]),
+        "app.dashed": Doodle([
+            curve([3, 8.6, 3.2, 4.8, 4.8, 3.2, 8.6, 3]), curve([15.4, 3, 19.2, 3.2, 20.8, 4.8, 21, 8.6]),
+            curve([21, 15.4, 20.8, 19.2, 19.2, 20.8, 15.4, 21]), curve([8.6, 21, 4.8, 20.8, 3.2, 19.2, 3, 15.4])]),
     ]
 
     private static let gear: Doodle = {
@@ -268,21 +328,54 @@ struct Doodle {
     }
 }
 
-/// A doodle fitted to its square: the line in the label colour, light or dark, and
-/// the fill a lighter wash of it. `Color.primary`, not `.primary`: a sidebar
-/// tints its icons with the accent, and the bare style would take the tint.
-struct DoodleView: View {
+/// A doodle fitted to its square: the line in `style`, and the fill a lighter
+/// wash of it. A sidebar tints its icons with the accent, so the settings pass
+/// `Color.primary`, which does not take the tint.
+public struct DoodleView: View {
     let doodle: Doodle
     let size: CGFloat
+    let style: AnyShapeStyle
+    let thinnest: CGFloat
+    let level: Double?
 
-    var body: some View {
+    public init(doodle: Doodle, size: CGFloat, style: AnyShapeStyle = AnyShapeStyle(Color.primary),
+                thinnest: CGFloat = 0, level: Double? = nil) {
+        self.doodle = doodle
+        self.size = size
+        self.style = style
+        self.thinnest = thinnest
+        self.level = level
+    }
+
+    /// Whether a level lights the part at `index` of `count`.
+    static func isLit(_ index: Int, of count: Int, level: Double?) -> Bool {
+        guard let level else { return true }
+        return level > Double(index) / Double(count)
+    }
+
+    public var body: some View {
         let scale = size / Doodle.side
         let transform = CGAffineTransform(scaleX: scale, y: scale)
+        let marker = StrokeStyle(lineWidth: max(Doodle.lineWidth * scale, thinnest), lineCap: .round, lineJoin: .round)
         ZStack {
-            doodle.fill.applying(transform)
-                .fill(Color.primary.opacity(0.3), style: FillStyle(eoFill: true))
-            doodle.ink.applying(transform)
-                .stroke(Color.primary, style: StrokeStyle(lineWidth: Doodle.lineWidth * scale, lineCap: .round, lineJoin: .round))
+            if doodle.wash == 1 {
+                // One shape: a line over its own fill shows as an edge in a
+                // colour that is not quite opaque.
+                doodle.fill.applying(transform)
+                    .union(doodle.ink.applying(transform).strokedPath(marker))
+                    .fill(style)
+            } else {
+                doodle.fill.applying(transform)
+                    .fill(style, style: FillStyle(eoFill: true))
+                    .opacity(doodle.wash)
+                doodle.ink.applying(transform)
+                    .stroke(style, style: marker)
+            }
+            ForEach(doodle.levels.indices, id: \.self) { index in
+                doodle.levels[index].applying(transform)
+                    .stroke(style, style: marker)
+                    .opacity(Self.isLit(index, of: doodle.levels.count, level: level) ? 1 : 0.3)
+            }
         }
         .frame(width: size, height: size)
     }

@@ -50,8 +50,7 @@ struct MusicControlButton: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(highlight)
-                Image(systemName: symbol)
-                    .font(.system(size: size, weight: weight))
+                IslandIcon(symbol, size: size, weight: weight)
                     .foregroundStyle(glyphColor)
                     .id(symbol)
                     // A plain crossfade for play <-> pause, not a blur: the

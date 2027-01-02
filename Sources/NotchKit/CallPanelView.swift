@@ -120,8 +120,7 @@ struct CallPanelView: View {
     private var micLine: some View {
         HStack(spacing: 6) {
             if data.isCameraOn {
-                Image(systemName: "video.fill")
-                    .font(.system(size: 9, weight: .medium))
+                IslandIcon("video.fill", size: 9, weight: .medium)
             }
             if !data.canMute {
                 Text("This mic can't be muted from here")
@@ -134,8 +133,7 @@ struct CallPanelView: View {
                     .truncationMode(.middle)
             } else if let mic = data.micName {
                 HStack(spacing: 4) {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 9, weight: .medium))
+                    IslandIcon("mic.fill", size: 9, weight: .medium)
                     Text(mic)
                         .font(.system(size: 11))
                         .lineLimit(1)
@@ -159,15 +157,16 @@ struct CallPanelView: View {
 
     private var muteButton: some View {
         Button { emit(.toggleMute) } label: {
-            Image(systemName: data.isMuted ? "mic.slash.fill" : "mic.fill")
-                .font(.system(size: 17, weight: .semibold))
+            IslandIcon(data.isMuted ? "mic.slash.fill" : "mic.fill", size: 17, weight: .semibold)
+                .id(data.isMuted)
+                .transition(.blurReplace)
                 .foregroundStyle(contentColor)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(data.isMuted ? Color(nsColor: .systemRed) : contentColor.opacity(0.15)))
-                .contentTransition(.symbolEffect(.replace.downUp))
         }
         .buttonStyle(.plain)
         .disabled(!data.canMute)
+        .accessibilityLabel(data.isMuted ? "Unmute" : "Mute")
         .opacity(data.canMute ? 1 : 0.4)
         .animation(reduceMotion ? nil : .snappy, value: data.isMuted)
     }

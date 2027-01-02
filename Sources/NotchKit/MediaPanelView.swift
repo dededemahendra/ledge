@@ -234,8 +234,7 @@ struct MediaPanelView: View {
                     Circle()
                         .fill(contentColor.opacity(0.18))
                         .overlay {
-                            Image(systemName: "music.note")
-                                .font(.system(size: 20))
+                            IslandIcon("music.note", size: 20)
                                 .foregroundStyle(contentColor.opacity(0.5))
                         }
                 }
@@ -279,18 +278,18 @@ struct MediaPanelView: View {
 
             GeometryReader { geometry in
                 let fraction = dragFraction.map(Double.init) ?? media.progress(at: now)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(contentColor.opacity(0.22))
-                    Capsule()
-                        // White fill, like Alcove's. No easing: the width is
-                        // the true position on this frame.
-                        .fill(contentColor)
-                        .frame(width: max(0, geometry.size.width * fraction))
+                // The marker's line (2027-01-02, user's call), its fill along it.
+                let pen = StrokeStyle(lineWidth: dragging ? 4.6 : 2.8, lineCap: .round)
+                ZStack {
+                    HandStroke().stroke(contentColor.opacity(0.22), style: pen)
+                    // White fill, like Alcove's. No easing: its end is the
+                    // true position on this frame.
+                    HandStroke(end: fraction).stroke(contentColor, style: pen)
                 }
                 // Grab affordance: the bar thickens under the pointer,
                 // vertically centred in the 18pt gesture strip. Critically
                 // damped — a state change, not a thrown object.
-                .frame(height: dragging ? 6 : 3.5)
+                .frame(height: 6)
                 .frame(maxHeight: .infinity, alignment: .center)
                 .animation(
                     reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1.0),
@@ -480,8 +479,7 @@ struct MediaPanelView: View {
                             .fill(contentColor.opacity(0.92))
                             .matchedGeometryEffect(id: "output-highlight", in: pickerNamespace)
                     }
-                    Image(systemName: output.symbolName)
-                        .font(.system(size: 11, weight: .medium))
+                    IslandIcon(output.symbolName, size: 11, weight: .medium)
                         .foregroundStyle(selected ? Color.black : contentColor.opacity(0.9))
                 }
                 .frame(width: 22, height: 22)
@@ -491,8 +489,7 @@ struct MediaPanelView: View {
                     .opacity(selected ? 1 : 0.85)
                 Spacer(minLength: 8)
                 if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .semibold))
+                    IslandIcon("checkmark", size: 11, weight: .semibold)
                         .opacity(0.9)
                         .matchedGeometryEffect(id: "output-tick", in: pickerNamespace)
                         .transition(.scale(scale: 0.5).combined(with: .opacity))

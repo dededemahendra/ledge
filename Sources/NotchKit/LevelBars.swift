@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The audio bars (2026-12-16), drawn in one `Canvas`: rounded capsules, each
-/// at least 2 pt so a quiet bar still reads as a dot, standing centred in the
-/// ear. `mirrored` puts the lowest band in the middle and the higher ones
+/// The audio bars (2026-12-16), drawn in one `Canvas`: strokes of the icons'
+/// marker (2027-01-02, user's call), each leaning and bowed its own way, at
+/// least a dot when quiet, standing about the middle of the ear. `mirrored` puts the lowest band in the middle and the higher ones
 /// outward on both sides, the waveform look: tall in the middle, short at the
 /// edges, since music is heaviest in the bass.
 ///
@@ -72,14 +72,31 @@ struct LevelBars: View {
         AudioLevels.resample(bands, to: count)
     }
 
+    /// One bar's line, its round ends within `height`. How a bar leans is its
+    /// own and never changes: only its length follows the music.
+    nonisolated static func stroke(_ index: Int, level: Float, barWidth: CGFloat, gap: CGFloat, height: CGFloat) -> Path {
+        let lean: [CGFloat] = [0.3, -0.35, 0.15, 0.4, -0.3]
+        let bow: [CGFloat] = [-0.6, 0.55, -0.45, 0.6, 0.5]
+        let shift: [CGFloat] = [0.5, -0.6, 0.2, -0.4, 0.6]
+        let full = CGFloat(min(max(level, 0), 1)) * height
+        let length = max(0.1, full - barWidth)
+        // A short one is a dot, straight and in the middle.
+        let hand = min(1, length / 6)
+        let room = max(0, (height - barWidth - length) / 2)
+        let x = CGFloat(index) * (barWidth + gap) + barWidth / 2
+        let y = height / 2 + min(room, max(-room, shift[index % 5] * hand))
+        let tilt = lean[index % 5] * hand
+        var path = Path()
+        path.move(to: CGPoint(x: x + tilt, y: y - length / 2))
+        path.addQuadCurve(to: CGPoint(x: x - tilt, y: y + length / 2), control: CGPoint(x: x + bow[index % 5] * 2 * hand, y: y))
+        return path
+    }
+
     private func bars(_ heights: [Float]) -> some View {
         Canvas { context, size in
             for (index, value) in heights.enumerated() {
-                let barHeight = max(2, CGFloat(min(max(value, 0), 1)) * size.height)
-                let x = CGFloat(index) * (barWidth + gap)
-                let y = (size.height - barHeight) / 2
-                let rect = CGRect(x: x, y: y, width: barWidth, height: barHeight)
-                context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color))
+                context.stroke(Self.stroke(index, level: value, barWidth: barWidth, gap: gap, height: size.height),
+                               with: .color(color), style: StrokeStyle(lineWidth: barWidth, lineCap: .round))
             }
         }
     }

@@ -104,6 +104,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// No two menus or rows share an icon (2027-01-02); `DoodleTests` checks it.
     var symbol: String {
         switch self {
         case .general:     return "gearshape.fill"
@@ -111,8 +112,8 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .media:       return "music.note"
         case .calendar:    return "calendar"
         case .github:      return "arrow.triangle.branch"
-        case .agents:      return "asterisk"
-        case .permissions: return "hand.raised.fill"
+        case .agents:      return "cpu.fill"
+        case .permissions: return "checkmark.shield.fill"
         case .about:       return "info.circle.fill"
         }
     }

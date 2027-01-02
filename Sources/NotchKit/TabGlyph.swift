@@ -11,12 +11,10 @@ struct TimerRing: View {
 
     var body: some View {
         ZStack {
-            Circle()
+            HandArc()
                 .stroke(color.opacity(0.25), lineWidth: 2)
-            Circle()
-                .trim(from: 0, to: fill)
+            HandArc(length: fill)
                 .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .rotationEffect(.degrees(-90))
                 // Ticks arrive every quarter second; ease between them
                 // so the ring drains, not steps.
                 .animation(reduceMotion ? nil : .linear(duration: 0.25), value: fill)
@@ -53,7 +51,7 @@ struct TabGlyph: View {
         case NotchController.agentRunActivityID, NotchController.agentActivityID:
             switch AgentGlyph.visual(forActivity: display.id, spinner: controller.agentRunsAsSpinner) {
             case .spinner:
-                GitHubRunRing(color: display.agentColor, count: display.badge, reduceMotion: controller.reduceMotion)
+                AgentSpinner(color: display.agentColor, count: display.badge, size: 16, reduceMotion: controller.reduceMotion)
             case .logo:
                 AgentGlyph(color: display.agentColor, count: display.badge, size: 15,
                            isRunning: display.id == NotchController.agentRunActivityID,
@@ -123,8 +121,7 @@ struct TabGlyph: View {
     }
 
     private func symbol(_ name: String, color: Color? = nil) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 13, weight: .medium))
+        IslandIcon(name, size: 13, weight: .medium)
             .foregroundStyle(color ?? tintColor(display.tint) ?? contentColor)
     }
 }

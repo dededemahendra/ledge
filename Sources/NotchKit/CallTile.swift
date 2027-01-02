@@ -16,6 +16,23 @@ public enum CallTile {
         let bounds = NSRect(x: 0, y: 0, width: side, height: side)
         color.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: side * 0.22, yRadius: side * 0.22).fill()
+        if let doodle = Doodle.named(symbol) {
+            // Flipped: a drawing counts down from its top.
+            let scale = side * 0.58 / Doodle.side, inset = side * 0.21
+            let place = CGAffineTransform(a: scale, b: 0, c: 0, d: -scale, tx: inset, ty: side - inset)
+            let canvas = context.cgContext
+            canvas.setFillColor(NSColor.white.withAlphaComponent(doodle.wash).cgColor)
+            canvas.addPath(doodle.fill.applying(place).cgPath)
+            canvas.fillPath(using: .evenOdd)
+            canvas.setStrokeColor(.white)
+            canvas.setLineWidth(Doodle.lineWidth * scale * 1.3)
+            canvas.setLineCap(.round)
+            canvas.setLineJoin(.round)
+            canvas.addPath(doodle.ink.applying(place).cgPath)
+            canvas.strokePath()
+            NSGraphicsContext.restoreGraphicsState()
+            return rep.representation(using: .png, properties: [:])
+        }
         let configuration = NSImage.SymbolConfiguration(pointSize: side * 0.42, weight: .semibold)
             .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
         if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?

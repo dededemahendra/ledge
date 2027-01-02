@@ -77,8 +77,7 @@ struct AgentGlyph: View {
                 .fill(color)
                 .frame(width: size, height: size)
         } else {
-            Image(systemName: Self.otherSymbol)
-                .font(.system(size: size * 0.8, weight: .semibold))
+            IslandIcon(Self.otherSymbol, size: size * 0.8, weight: .semibold)
                 .foregroundStyle(color)
         }
     }
@@ -150,8 +149,8 @@ struct AgentPanelView: View {
                     reveal(answers(hero.id, ask), order: 1)
                 }
                 if !data.rows.isEmpty {
-                    reveal(Rectangle()
-                        .fill(contentColor.opacity(0.12))
+                    reveal(HandStroke(turn: 2, swing: 0.5)
+                        .stroke(contentColor.opacity(0.18), style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
                         .frame(height: 0.5)
                         .padding(.top, 6)
                         .padding(.bottom, 3), order: 1)
@@ -253,12 +252,10 @@ struct AgentPanelView: View {
     private func heroGlyph(_ kind: AgentPanelData.Hero.Kind, isClaude: Bool) -> some View {
         switch kind {
         case .needsYou:
-            Image(systemName: "hand.raised.fill")
-                .font(.system(size: 10, weight: .semibold))
+            IslandIcon("hand.raised.fill", size: 10, weight: .semibold)
                 .foregroundStyle(AgentColors.waiting)
         case .failed:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 10, weight: .semibold))
+            IslandIcon("exclamationmark.triangle.fill", size: 10, weight: .semibold)
                 .foregroundStyle(AgentColors.failed)
         case .working:
             AgentGlyph(color: isClaude ? AgentColors.orange : contentColor, count: nil, isRunning: true, isClaude: isClaude,
@@ -320,20 +317,19 @@ struct AgentPanelView: View {
         Group {
             switch mark {
             case .waiting:
-                Image(systemName: "hand.raised.fill").foregroundStyle(AgentColors.waiting)
+                IslandIcon("hand.raised.fill", size: 10, weight: .semibold).foregroundStyle(AgentColors.waiting)
             case .working where !isClaude:
-                Image(systemName: AgentGlyph.otherSymbol).font(.system(size: 8, weight: .semibold))
+                IslandIcon(AgentGlyph.otherSymbol, size: 8, weight: .semibold)
             case .working:
                 ClaudeMark().fill(AgentColors.orange).frame(width: 10, height: 10)
             case .done:
-                Image(systemName: "checkmark").foregroundStyle(AgentColors.done)
+                IslandIcon("checkmark", size: 8, weight: .semibold).foregroundStyle(AgentColors.done)
             case .failed:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(AgentColors.failed)
+                IslandIcon("exclamationmark.triangle.fill", size: 10, weight: .semibold).foregroundStyle(AgentColors.failed)
             case .idle:
-                Image(systemName: "moon.fill").foregroundStyle(contentColor.opacity(0.35))
+                IslandIcon("moon.fill", size: 10, weight: .semibold).foregroundStyle(contentColor.opacity(0.35))
             }
         }
-        .font(.system(size: 10, weight: .semibold))
         .frame(width: 14)
     }
 

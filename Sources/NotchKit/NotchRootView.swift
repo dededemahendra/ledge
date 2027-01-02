@@ -844,8 +844,7 @@ public struct NotchRootView: View {
             // Swipe-to-skip feedback (`NotchController.skipHint`): the skip
             // glyph takes the artwork's place for a beat. The ear key
             // includes it, so this is a crossfade in and back out.
-            Image(systemName: hint == .next ? "forward.fill" : "backward.fill")
-                .font(.system(size: 13, weight: .semibold))
+            IslandIcon(hint == .next ? "forward.fill" : "backward.fill", size: 13, weight: .semibold)
         } else if controller.isDeviceLeading, let media = controller.media, controller.state != .expanded {
             // Device blip over music: the artwork stays put and the device
             // goes to the trailing ear (see `NotchController.isDeviceLeading`
@@ -900,7 +899,7 @@ public struct NotchRootView: View {
             } else {
                 switch AgentGlyph.visual(forActivity: activity.id, spinner: controller.agentRunsAsSpinner) {
                 case .spinner:
-                    GitHubRunRing(color: activity.agentColor, count: activity.badge, reduceMotion: controller.reduceMotion)
+                    AgentSpinner(color: activity.agentColor, count: activity.badge, reduceMotion: controller.reduceMotion)
                 case .logo:
                     AgentGlyph(color: activity.agentColor, count: activity.badge,
                                isRunning: activity.id == NotchController.agentRunActivityID,
@@ -958,10 +957,9 @@ public struct NotchRootView: View {
             batteryGlyph(level: level, fill: tintColor(for: activity.tint) ?? contentColor,
                          bolt: symbol.contains(".bolt"))
         } else if let activity = controller.activities.first, let symbol = activity.symbolName {
-            // `variableValue` lights the symbol's own level layers (speaker
-            // waves, sun rays) from `barFill` — the macOS-OSD way to show a
-            // level in a glyph. Non-HUD symbols carry no `barFill` (nil) and
-            // no variable layers, so this is inert for them.
+            // `level` lights the drawing's waves or rays from `barFill` — the
+            // macOS-OSD way to show a level in a glyph. Non-HUD symbols carry
+            // no `barFill` (nil) and no such parts, so this is inert for them.
             //
             // Keyed and animated exactly like `trailingEar`'s `compact` text:
             // `AppModel` gives every HUD record the
@@ -973,22 +971,27 @@ public struct NotchRootView: View {
             // actually-animated transaction (the root view's `.animation(value:
             // parameters)` does not attach for a symbol change alone, since
             // `parameters` — state/activityCount/metrics — stays equal).
-            let glyph = Image(systemName: symbol, variableValue: activity.barFill)
-                .font(.system(size: 13, weight: .medium))
+            let glyph = IslandIcon(symbol, size: 13, level: activity.barFill)
                 // Colour only where the system's own indicator colours
                 // itself (green charging, red low). Never under the render
                 // test hook, whose classifier expects one content colour.
                 .foregroundStyle(tintColor(for: activity.tint) ?? contentColor)
-                // A symbol swap (mute on/off, bolt -> plug) MORPHS with SF
-                // Symbols' replace effect. The glyph does NOT bounce on
+                // A symbol swap (mute on/off) crosses over, as every other
+                // glyph in this ear does: a drawing has no SF Symbols replace
+                // effect (2027-01-02). The glyph does NOT bounce on
                 // every press any more (2026-09-29, user's call — with the
                 // number bumping beside it, two motions per key press was
                 // "too much"): the waves lighting up with the level is the
                 // press; the number's roll is the motion.
-                .contentTransition(.symbolEffect(.replace.downUp))
+                .id(symbol)
+                .transition(.blurReplace)
                 .animation(
                     NotchAnimation.textAnimation(reduceMotion: controller.reduceMotion),
                     value: symbol
+                )
+                .animation(
+                    NotchAnimation.textAnimation(reduceMotion: controller.reduceMotion),
+                    value: activity.barFill
                 )
             glyph
         } else if controller.activities.first?.id == Self.mediaActivityID, let media = controller.media {
@@ -1045,8 +1048,7 @@ public struct NotchRootView: View {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                 HStack(spacing: 2) {
                     if let symbol = part.symbolName {
-                        Image(systemName: symbol)
-                            .font(.system(size: 10, weight: .medium))
+                        IslandIcon(symbol, size: 10, weight: .medium)
                     }
                     Text(part.text)
                         .font(.system(size: 10, weight: .medium))
@@ -1074,8 +1076,7 @@ public struct NotchRootView: View {
         let symbol = activity.symbolName ?? "mic.fill"
         Group {
             if symbol == "mic.slash.fill" || symbol == "phone.down.fill" {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .medium))
+                IslandIcon(symbol, size: 13, weight: .medium)
                     .foregroundStyle(tintColor(for: .warning) ?? contentColor)
             } else if let icon = controller.callIconImage {
                 Image(nsImage: icon)
@@ -1083,8 +1084,7 @@ public struct NotchRootView: View {
                     .interpolation(.high)
                     .frame(width: 20, height: 20)
             } else {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 13, weight: .medium))
+                IslandIcon("mic.fill", size: 13, weight: .medium)
                     .foregroundStyle(tintColor(for: .positive) ?? contentColor)
             }
         }
@@ -1118,8 +1118,10 @@ public struct NotchRootView: View {
         let inset = Self.batteryRim + Self.batteryGap
         let cell = CGSize(width: Self.batteryBody.width - inset * 2, height: Self.batteryBody.height - inset * 2)
         return HStack(spacing: 1) {
-            RoundedRectangle(cornerRadius: Self.batteryCorner, style: .continuous)
-                .strokeBorder(rim, lineWidth: Self.batteryRim)
+            // Hand-drawn like the icons (2027-01-02).
+            Doodle.box(Self.batteryRim / 2, Self.batteryRim / 2, Self.batteryBody.width - Self.batteryRim / 2,
+                       Self.batteryBody.height - Self.batteryRim / 2, corner: Self.batteryCorner)
+                .stroke(rim, lineWidth: Self.batteryRim)
                 .frame(width: Self.batteryBody.width, height: Self.batteryBody.height)
                 .overlay {
                     // The cell's own corners clip the fill, so an empty
@@ -1133,8 +1135,7 @@ public struct NotchRootView: View {
                 }
                 .overlay {
                     if bolt {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: Self.batteryBoltSize, weight: .black))
+                        IslandIcon("bolt.fill", size: Self.batteryBoltSize, weight: .black)
                             .foregroundStyle(contentColor)
                     }
                 }
@@ -1211,8 +1212,7 @@ public struct NotchRootView: View {
                     .scaledToFit()
                     .frame(height: 24)
             } else if let symbol = activity.symbolName {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .medium))
+                IslandIcon(symbol, size: 13, weight: .medium)
             } else {
                 Color.clear
             }
@@ -1268,7 +1268,7 @@ public struct NotchRootView: View {
                     .transition(.blurReplace)
             case .bars:
                 LevelBars(
-                    levels: controller.audioLevels, count: 5, barWidth: 2, gap: 1.5, height: 16,
+                    levels: controller.audioLevels, count: 5, barWidth: 1.8, gap: 2.2, height: 17,
                     color: contentColor.opacity(0.6), reduceMotion: controller.reduceMotion, showsFallback: true, mirrored: true
                 )
                 .transition(.blurReplace)
@@ -1297,8 +1297,7 @@ public struct NotchRootView: View {
 
     private func outputGlyphImage(playing: Bool) -> some View {
         let symbol = controller.outputs.first(where: \.isCurrent)?.symbolName ?? "speaker.wave.2"
-        return Image(systemName: symbol)
-            .font(.system(size: 13, weight: .medium))
+        return IslandIcon(symbol, size: 13, weight: .medium)
             .opacity(playing ? 0.9 : 0.35)
             .id(symbol)
             .transition(.blurReplace)

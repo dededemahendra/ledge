@@ -53,7 +53,7 @@ struct GeneralSettings: View {
                     .fixedSize()
                 }
                 SettingsRow("Song title on track change",
-                            symbol: "music.note", scene: .songCaption, director: director) {
+                            symbol: "music.note.list", scene: .songCaption, director: director) {
                     Toggle("Song title on track change",
                            isOn: playing(\.showsSongCaption, .songCaption, settings: settings, director: director))
                         .labelsHidden()
@@ -70,7 +70,7 @@ struct GeneralSettings: View {
             }
             Section {
                 SettingsRow("Check for updates",
-                            symbol: "arrow.down.circle.fill", scene: .update, director: director) {
+                            symbol: "magnifyingglass", scene: .update, director: director) {
                     Toggle("Check for updates", isOn: playing(\.checksForUpdates, .update, settings: settings, director: director))
                         .labelsHidden()
                 }
@@ -82,9 +82,9 @@ struct GeneralSettings: View {
 extension GeneralSettings {
     static func symbol(_ action: ShortcutAction) -> String {
         switch action {
-        case .openCard:  "rectangle.topthird.inset.filled"
-        case .goToAgent: "asterisk"
-        case .muteCall:  "phone.fill"
+        case .openCard:  "arrow.up.left.and.arrow.down.right"
+        case .goToAgent: "arrowshape.turn.up.right.fill"
+        case .muteCall:  "mic.slash.fill"
         }
     }
 }
@@ -135,7 +135,7 @@ struct IslandSettings: View {
                     "timer", \.showsClockTimers, .timer)
                 row("Calls",
                     "phone.fill", \.showsCalls, .call)
-                row("Long commands", "terminal", \.showsLongCommands, .longCommand,
+                row("Long commands", "hourglass", \.showsLongCommands, .longCommand,
                     detail: model.longCommandsProblem)
                 row("Downloads", "arrow.down.circle", \.showsDownloads, .download)
                 row("Progress from scripts", "chart.bar.fill", \.showsScriptProgress, .scriptProgress,
@@ -177,7 +177,7 @@ struct IslandSettings: View {
             }
             Section {
                 row("Calendar events",
-                    "calendar", \.showsCalendarEvents, .meeting)
+                    "calendar.badge.clock", \.showsCalendarEvents, .meeting)
                 row("Reminders with a time",
                     "checklist", \.showsReminders, .reminder)
             } header: {
@@ -297,7 +297,7 @@ struct AppIcon: View {
                 .interpolation(.high)
                 .frame(width: 22, height: 22)
         } else {
-            SettingsIcon(symbol: "music.note", size: 22)
+            SettingsIcon(symbol: "app.dashed", size: 22)
         }
     }
 }
@@ -492,7 +492,7 @@ struct PermissionsSettings: View {
     static func symbol(_ id: String) -> String {
         switch id {
         case "ax":     return "accessibility"
-        case "cal":    return "calendar"
+        case "cal":    return "calendar.badge.checkmark"
         case "fda":    return "externaldrive.fill"
         case "screen": return "rectangle.dashed.badge.record"
         default:       return "lock.fill"
@@ -531,7 +531,7 @@ struct AboutSettings: View {
             }
             Section {
                 SettingsRow("Latest release",
-                            symbol: "arrow.down.circle.fill") {
+                            symbol: "shippingbox.fill") {
                     Button("Open") { open("https://github.com/dededemahendra/ledge/releases/latest") }
                 }
                 SettingsRow("Source code", detail: "github.com/dededemahendra/ledge",

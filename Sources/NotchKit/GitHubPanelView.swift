@@ -53,8 +53,8 @@ struct GitHubPanelView: View {
             if let hero = data.hero {
                 reveal(heroCard(hero), order: 0)
                 if !data.rows.isEmpty || data.more > 0 {
-                    reveal(Rectangle()
-                        .fill(contentColor.opacity(0.12))
+                    reveal(HandStroke(turn: 2, swing: 0.5)
+                        .stroke(contentColor.opacity(0.18), style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
                         .frame(height: 0.5)
                         .padding(.top, 6)
                         .padding(.bottom, 3), order: 1)
@@ -207,24 +207,19 @@ struct GitHubPanelView: View {
         Group {
             switch mark {
             case .review:
-                Image(systemName: "eye.fill")
-                    .font(.system(size: 9, weight: .semibold))
+                IslandIcon("eye.fill", size: 9, weight: .semibold)
                     .foregroundStyle(GitHubColors.review)
             case .running:
-                Image(systemName: "circle.dotted")
-                    .font(.system(size: 11, weight: .semibold))
+                IslandIcon("circle.dotted", size: 11, weight: .semibold)
                     .foregroundStyle(GitHubColors.running)
             case .passed:
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 11))
+                IslandIcon("checkmark.circle.fill", size: 11)
                     .foregroundStyle(GitHubColors.passed)
             case .failed:
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 11))
+                IslandIcon("xmark.circle.fill", size: 11)
                     .foregroundStyle(GitHubColors.failed)
             case .none:
-                Image(systemName: "circle")
-                    .font(.system(size: 11))
+                IslandIcon("circle", size: 11)
                     .foregroundStyle(contentColor.opacity(0.35))
             }
         }
@@ -248,20 +243,19 @@ struct SegmentBar: View {
         Group {
             if segments.count <= CheckRing.maxSegments {
                 HStack(spacing: 3) {
-                    ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
-                        Capsule()
-                            .fill(GitHubColors.segment(segment))
+                    ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                        HandStroke(turn: index * 3)
+                            .stroke(GitHubColors.segment(segment), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
                             .opacity(segment == .running ? (breathing ? 0.7 : 0.35) : 1)
                     }
                 }
             } else {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(GitHubColors.running.opacity(0.25))
-                        Capsule()
-                            .fill(segments.contains(.failed) ? GitHubColors.failed : GitHubColors.running)
-                            .frame(width: proxy.size.width * CheckRing.doneFraction(segments))
-                    }
+                ZStack {
+                    HandStroke()
+                        .stroke(GitHubColors.running.opacity(0.25), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                    HandStroke(end: CheckRing.doneFraction(segments))
+                        .stroke(segments.contains(.failed) ? GitHubColors.failed : GitHubColors.running,
+                                style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
                 }
             }
         }
@@ -297,23 +291,22 @@ struct CheckRing: View {
         ZStack {
             if segments.count <= Self.maxSegments {
                 let slice = 1 / Double(max(segments.count, 1))
-                let gap = segments.count > 1 ? min(0.05, slice * 0.3) : 0
+                // The marker's round ends reach into the gap: room for both.
+                let gap = segments.count > 1 ? min(0.11, slice * 0.5) : 0
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                    Circle()
-                        .trim(from: Double(index) * slice + gap / 2, to: Double(index + 1) * slice - gap / 2)
-                        .stroke(GitHubColors.segment(segment), style: StrokeStyle(lineWidth: 2.2, lineCap: .butt))
+                    HandArc(start: Double(index) * slice + gap / 2, length: slice - gap)
+                        .stroke(GitHubColors.segment(segment),
+                                style: StrokeStyle(lineWidth: segments.count > 6 ? 1.8 : 2.2, lineCap: segments.count > 6 ? .butt : .round))
                         .opacity(segment == .running ? (breathing ? 0.75 : 0.35) : 1)
                 }
             } else {
-                Circle()
+                HandArc()
                     .stroke(GitHubColors.running.opacity(0.25), lineWidth: 2.2)
-                Circle()
-                    .trim(from: 0, to: Self.doneFraction(segments))
+                HandArc(length: Self.doneFraction(segments))
                     .stroke(segments.contains(.failed) ? GitHubColors.failed : GitHubColors.running,
                             style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
             }
         }
-        .rotationEffect(.degrees(-90))
         .frame(width: 14, height: 14)
         .onAppear {
             guard !reduceMotion else { return }
@@ -339,20 +332,20 @@ struct GitHubBlipGlyph: View {
                 .frame(width: 20, height: 20)
                 .clipShape(Circle())
                 .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 5.5, weight: .black))
+                    IslandIcon(symbol, size: 5.5, weight: .black)
                         .foregroundStyle(.white)
                         .frame(width: 11, height: 11)
-                        .background(Circle().fill(color))
-                        .overlay(Circle().stroke(Color.black, lineWidth: 1.5))
+                        .background(HandArc().fill(color))
+                        .overlay(HandArc().stroke(Color.black, lineWidth: 1.5))
                         .offset(x: 3, y: 2)
                 }
         } else {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .bold))
+            IslandIcon(symbol, size: 9, weight: .bold)
                 .foregroundStyle(.white)
                 .frame(width: 18, height: 18)
-                .background(Circle().fill(color))
+                // Line and wash in the event's colour, like the icons (2027-01-02).
+                .background(HandArc().fill(color.opacity(0.35)))
+                .overlay(HandArc().stroke(color, lineWidth: 1.5))
         }
     }
 }
@@ -367,15 +360,14 @@ struct GitHubRunRing: View {
 
     var body: some View {
         ZStack {
-            Circle()
+            HandArc()
                 .stroke(color.opacity(0.25), lineWidth: 2)
             TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
                 let turn = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                     .truncatingRemainder(dividingBy: 1.2) / 1.2
-                Circle()
-                    .trim(from: 0, to: 0.3)
+                // Along the drawn line, not a turning copy of it.
+                HandArc(start: turn, length: 0.3)
                     .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(turn * 360 - 90))
             }
             if let count, count > 1 {
                 Text("\(count)")
