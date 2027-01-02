@@ -53,6 +53,7 @@ public enum PreviewStage {
         c.setCalendarMode(nil)
         c.setMedia(nil)
         c.setActivities([], overflow: 0)
+        c.setLyric(nil)
     }
 
     @discardableResult
@@ -126,6 +127,10 @@ public enum PreviewStage {
             return caption(scene, sample: content.nextReminder == nil ? "no timed reminder coming up" : nil)
         case .nowPlaying:
             showMedia(c, content)
+            return mediaCaption(scene, content)
+        case .lyrics:
+            showMedia(c, content)
+            c.setLyric("The line being sung, as it is sung")
             return mediaCaption(scene, content)
         case .songCaption:
             let media = showMedia(c, content)

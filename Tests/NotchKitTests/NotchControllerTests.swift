@@ -1645,3 +1645,22 @@ private func openAgentsCard(_ data: AgentPanelData) -> NotchController {
     c.setCalendarMode(nil)
     #expect(c.state == .hidden && !c.isPinnedOpen)
 }
+
+// MARK: - Lyrics (2027-01-02)
+
+@MainActor
+@Test func aLyricLineShowsUnderMusicAtOneWidthAndGivesWayToACaption() {
+    let c = makeController()
+    c.setMedia(someMedia())
+    c.setActivities([.init(id: NotchController.mediaActivityID, title: "Song")], overflow: 0)
+    c.setLyric("Hi")
+    #expect(c.captionText == "Hi")
+    let width = c.parameters.width
+    c.setLyric("A much longer line than the one that came before it")
+    #expect(c.parameters.width == width, "the island holds still from line to line")
+    c.setCaption("Song · Artist")
+    #expect(c.captionText == "Song · Artist")
+    c.setCaption(nil)
+    c.setActivities([.init(id: "volume", title: "Volume")], overflow: 0)
+    #expect(c.captionText == nil, "only under music")
+}

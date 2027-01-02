@@ -355,6 +355,14 @@ public final class NotchController {
         self.caption = caption
     }
 
+    /// The line being sung (2027-01-02), in the caption's place while music
+    /// leads and nothing else has something to say there.
+    public private(set) var lyric: String?
+    public func setLyric(_ line: String?) { lyric = line }
+    private var isLyricShowing: Bool { state == .activity && lyric != nil && isMediaLeading && !isCaptionShowing }
+    /// One width for every line, so the island holds still while they change.
+    static let lyricWidth: CGFloat = 320
+
     /// A song caption belongs to media leading; a meeting blip
     /// (2026-09-29) carries its own — "Title · 10:00". An update notice
     /// (2026-10-22) carries its own too. Any other blip
@@ -362,7 +370,9 @@ public final class NotchController {
     /// A GitHub blip (2026-10-22) carries its own as well, and so does an
     /// agent blip (2026-10-23); the waiting and working items don't. A
     /// finished command (2026-10-23) carries its label and time.
-    public var hasCaption: Bool {
+    public var hasCaption: Bool { isCaptionShowing || isLyricShowing }
+
+    private var isCaptionShowing: Bool {
         state == .activity && caption != nil
             && (isMediaLeading || isCalendarLeading || isUpdateLeading || isGitHubLeading || isAgentLeading || isCommandLeading)
     }
@@ -615,7 +625,7 @@ public final class NotchController {
     /// What the caption line under the hole says right now, if anything:
     /// the song/meeting caption at activity size.
     public var captionText: String? {
-        hasCaption ? caption : nil
+        isCaptionShowing ? caption : isLyricShowing ? lyric : nil
     }
 
     /// Feedback for a swipe-to-skip: the skip glyph takes the leading ear
@@ -829,7 +839,7 @@ public final class NotchController {
             // compact island is a song-change caption, and only while
             // media itself leads.
             return hasCaption
-                ? metrics.captioned(fitting: max(captionWidth(caption), metrics.notchRect.width + 2 * leadingEarWidth))
+                ? metrics.captioned(fitting: max(isLyricShowing ? Self.lyricWidth : captionWidth(caption), metrics.notchRect.width + 2 * leadingEarWidth))
                 : metrics.oneActivity(earWidth: leadingEarWidth)
         case .expanded:
             if panel == .call, callPanel != nil { return metrics.callCard }

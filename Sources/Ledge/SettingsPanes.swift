@@ -219,7 +219,7 @@ struct MediaSettings: View {
     init(settings: AppSettings, model: AppModel) {
         self.settings = settings
         self.model = model
-        _director = State(initialValue: PreviewDirector(scenes: [.nowPlaying], isOn: { $0.isOn(in: settings) }))
+        _director = State(initialValue: PreviewDirector(scenes: [.nowPlaying, .lyrics], isOn: { $0.isOn(in: settings) }))
     }
 
     var body: some View {
@@ -238,8 +238,13 @@ struct MediaSettings: View {
                     Toggle("Creature in the ear", isOn: playing(\.showsCreature, .nowPlaying, settings: settings, director: director))
                         .labelsHidden()
                 }
+                SettingsRow("Lyrics", detail: "Sends each song's title, artist, album and length to lrclib.net.",
+                            symbol: "quote.bubble.fill", scene: .lyrics, director: director) {
+                    Toggle("Lyrics", isOn: playing(\.showsLyrics, .lyrics, settings: settings, director: director))
+                        .labelsHidden()
+                }
             } footer: {
-                Text("macOS asks once to let Ledge hear system audio. Nothing is recorded or sent.")
+                Text("macOS asks once to let Ledge hear system audio. No sound is recorded or sent.")
             }
             Section {
                 sourceRows(AppSettings.knownMusicSources, content: content)

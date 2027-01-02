@@ -11,6 +11,7 @@ import CalendarService
 import TimerService
 import FocusService
 import LiveActivityService
+import LyricsService
 import SettingsKit
 import UpdateService
 import GitHubService
@@ -218,6 +219,7 @@ final class AppModel {
                 self?.refreshRunningCommand()
                 self?.refreshProgress()
                 self?.refreshDownloads()
+                self?.refreshLyrics()
                 self?.refreshLiveActivityOnHover()
                 self?.showPendingUpdate()
                 self?.refreshGitHub()
@@ -556,6 +558,37 @@ final class AppModel {
         publish()
         commandCaptionShown = label
         showCaption(label, for: ttl)
+    }
+
+    // MARK: - Lyrics (2027-01-02)
+
+    private let lyricsClient = LyricsClient()
+    private var lyrics: SyncedLyrics?
+    private var lyricsSong: LyricsClient.Song?
+    private var lyricsTask: Task<Void, Never>?
+
+    /// Every tick: the song's lines, asked for once it has played two seconds
+    /// (skipping through a list asks for none), and the one being sung.
+    private func refreshLyrics() {
+        let isMusic = mediaPayload.hasMedia && !MediaSourcePolicy.isVideo(bundleIdentifier: mediaPayload.sourceIdentifier)
+        let song = settings.showsLyrics && isMusic && presenter.controller.media != nil
+            ? LyricsClient.Song(title: mediaPayload.title, artist: mediaPayload.artist,
+                                album: mediaPayload.album, duration: mediaPayload.duration) : nil
+        if song != lyricsSong {
+            lyricsSong = song
+            lyrics = nil
+            lyricsTask?.cancel()
+            lyricsTask = song.map { song in
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled, let found = await self?.lyricsClient.lyrics(for: song),
+                          let self, !Task.isCancelled, self.lyricsSong == song else { return }
+                    self.lyrics = found
+                }
+            }
+        }
+        // A tick is a quarter of a second: half of one early is on time.
+        presenter.setLyric(isPlayingNow ? lyrics?.line(at: livePosition(at: Date()) + 0.125) : nil)
     }
 
     // MARK: - Downloads (2027-01-02)

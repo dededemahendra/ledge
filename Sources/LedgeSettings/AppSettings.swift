@@ -44,6 +44,7 @@ public final class AppSettings {
         public static let showsLongCommands = "showsLongCommands"
         public static let showsScriptProgress = "showsScriptProgress"
         public static let showsDownloads = "showsDownloads"
+        public static let showsLyrics = "showsLyrics"
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
         public static let agentRunningStyle = "agentRunningStyle"
@@ -161,6 +162,9 @@ public final class AppSettings {
     public var showsScriptProgress: Bool { didSet { save(showsScriptProgress, Key.showsScriptProgress) } }
     /// Browsers' downloads into ~/Downloads (2027-01-02).
     public var showsDownloads: Bool { didSet { save(showsDownloads, Key.showsDownloads) } }
+    /// The line being sung, under the notch (2027-01-02): off until switched on,
+    /// since each song's title and artist go to a public database for it.
+    public var showsLyrics: Bool { didSet { save(showsLyrics, Key.showsLyrics) } }
     /// Bars that move with the sound, in the ear and behind the card
     /// (2026-12-16): off until the user switches it on, which is when macOS
     /// asks to let Ledge hear system audio.
@@ -232,6 +236,7 @@ public final class AppSettings {
         showsLongCommands = defaults.object(forKey: Key.showsLongCommands) as? Bool ?? false
         showsScriptProgress = defaults.object(forKey: Key.showsScriptProgress) as? Bool ?? false
         showsDownloads = defaults.object(forKey: Key.showsDownloads) as? Bool ?? true
+        showsLyrics = defaults.object(forKey: Key.showsLyrics) as? Bool ?? false
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
         agentRunningStyle = (defaults.string(forKey: Key.agentRunningStyle)).flatMap(AgentRunningStyle.init(rawValue:)) ?? .logo

@@ -6,7 +6,7 @@ import LedgeSettings
 /// puts a private island into a scene; `PreviewDirector` picks which.
 public enum PreviewScene: String, CaseIterable, Sendable {
     case volume, brightness, capsLock, battery, headphones, lowPeripheral, focus, timer, call, liveActivity
-    case meeting, reminder, nowPlaying, songCaption, hoverCard, lockScreen, update
+    case meeting, reminder, nowPlaying, songCaption, lyrics, hoverCard, lockScreen, update
     case githubRunning, githubChecks, githubReviews, githubMerges, githubRequests, githubRuns
     case agentWaiting, agentWorking, agentFinished, agentFailed
     case longCommand, scriptProgress, download
@@ -26,6 +26,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .meeting:             return "Calendar events"
         case .reminder:            return "Reminders with a time"
         case .nowPlaying:          return "Now playing"
+        case .lyrics:              return "Lyrics"
         case .songCaption:         return "Song title on track change"
         case .hoverCard:           return "Open the island on hover"
         case .lockScreen:          return "Show on the lock screen"
@@ -62,6 +63,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .liveActivity:           return settings.showsLiveActivities
         case .meeting:                return settings.showsCalendarEvents
         case .reminder:               return settings.showsReminders
+        case .lyrics:                 return settings.showsLyrics
         case .songCaption:            return settings.showsSongCaption
         case .lockScreen:             return settings.showsOnLockScreen
         case .update:                 return settings.checksForUpdates
