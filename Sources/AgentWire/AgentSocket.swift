@@ -23,6 +23,11 @@ public enum AgentSocket {
         supportDirectory(home: home).appending(path: "commands.sock")
     }
 
+    /// Scripts' progress (2027-01-02).
+    public static func progressSocketURL(home: URL = AgentSocket.home) -> URL {
+        supportDirectory(home: home).appending(path: "progress.sock")
+    }
+
     public static func helperURL(home: URL = AgentSocket.home) -> URL {
         supportDirectory(home: home).appending(path: "ledge-agent-hook")
     }
@@ -33,6 +38,12 @@ public enum AgentSocket {
         guard let fd = open(socket, sending: data, until: deadline) else { return false }
         close(fd)
         return true
+    }
+
+    /// Sends `data` and leaves the line open until this process ends
+    /// (2027-01-02): the other end closing is how Ledge knows it did.
+    public static func hold(_ data: Data, on socket: URL, timeout: TimeInterval) {
+        _ = open(socket, sending: data, until: Date().addingTimeInterval(timeout))
     }
 
     /// Sends `data`, then waits up to `patience` for the one line that answers

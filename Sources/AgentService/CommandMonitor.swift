@@ -51,6 +51,22 @@ public final class CommandMonitor {
     /// Any long command that passed or failed, its terminal in front or not.
     public var onResult: ((Bool) -> Void)?
 
+    /// A command still going after ten seconds (2027-01-02), until its helper's
+    /// line closes.
+    public struct Running: Sendable, Equatable {
+        public let label: String
+        public let since: Date
+        public let app: CallAppInfo?
+        let id: Int64
+    }
+    public private(set) var running: [Running] = []
+
+    /// The one to show: the longest going whose terminal isn't in front.
+    public var shown: Running? {
+        let front = frontmostPID()
+        return running.filter { $0.app == nil || $0.app?.pid != front }.min { $0.since < $1.since }
+    }
+
     private let zshrc: ZshrcFile
     private let socket: URL
     private let helper: URL
@@ -147,6 +163,17 @@ public final class CommandMonitor {
         return nil
     }
 
+    /// A helper that stays on the line: its command is still going.
+    func hold(_ line: Data, reply: AgentReply, now: Date = Date()) -> Bool {
+        guard let message = try? JSONDecoder().decode(CommandMessage.self, from: line),
+              message.v == 1, message.event == "running", message.seconds.isFinite,
+              CommandTrim.label(message.label) == message.label else { return false }
+        running.append(Running(label: message.label, since: now.addingTimeInterval(-min(max(message.seconds, 0), 60)),
+                               app: appFor(message.pids), id: message.stamp))
+        reply.onClose = { [weak self] in self?.running.removeAll { $0.id == message.stamp } }
+        return true
+    }
+
     /// One line from the socket (also the tests' way in).
     func receive(_ line: Data) {
         // The socket takes any local writer: only a label the helper itself
@@ -166,7 +193,9 @@ public final class CommandMonitor {
     private func startListening() throws(AgentListener.Failure) {
         if listener?.isListening == true, FileManager.default.fileExists(atPath: socket.path) { return }
         listener?.stop()
-        let listener = AgentListener(url: socket) { [weak self] line in self?.receive(line) }
+        let listener = AgentListener(url: socket, onAsk: { [weak self] line, reply in
+            self?.hold(line, reply: reply) ?? false
+        }, onLine: { [weak self] line in self?.receive(line) })
         try listener.start()
         self.listener = listener
     }
@@ -174,6 +203,7 @@ public final class CommandMonitor {
     private func stopListening() {
         listener?.stop()
         listener = nil
+        running = []
     }
 
     private func fail(_ text: String) {

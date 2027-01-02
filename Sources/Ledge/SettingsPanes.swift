@@ -99,7 +99,7 @@ struct IslandSettings: View {
         self.settings = settings
         self.model = model
         _director = State(initialValue: PreviewDirector(
-            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .lowPeripheral, .focus, .timer, .call, .longCommand,
+            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .lowPeripheral, .focus, .timer, .call, .longCommand, .scriptProgress,
                      .liveActivity, .meeting, .reminder, .lockScreen],
             isOn: { $0.isOn(in: settings) }
         ))
@@ -137,10 +137,12 @@ struct IslandSettings: View {
                     "phone.fill", \.showsCalls, .call)
                 row("Long commands", "terminal", \.showsLongCommands, .longCommand,
                     detail: model.longCommandsProblem)
+                row("Progress from scripts", "chart.bar.fill", \.showsScriptProgress, .scriptProgress,
+                    detail: model.scriptProgressProblem ?? "~/.local/bin/ledge progress 40 \"Deploy\"")
             } header: {
                 Text("What happens on the Mac")
             } footer: {
-                Text("Adds a marked block to ~/.zshrc, with a backup.")
+                Text("Long commands adds a marked block to ~/.zshrc, with a backup.")
             }
             if !settings.hiddenCallApps.isEmpty {
                 Section {

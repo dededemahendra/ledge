@@ -161,6 +161,9 @@ struct Doodle {
         "terminal": Doodle(
             filled: [box(2.6, 4.2, 21.4, 19.7, corner: 2.4)],
             [line([6.7, 8.6, 10, 11.7, 6.6, 15.2]), line([12.4, 15.4, 17, 15.3])]),
+        "chart.bar.fill": Doodle(
+            filled: [box(2.6, 9, 13.6, 15.2, corner: 2)],
+            [box(2.6, 8.9, 21.4, 15.3, corner: 2.6)]),
         "iphone": Doodle(
             filled: [box(6, 2.6, 18, 21.4, corner: 2.6)],
             [line([10.3, 5.6, 13.8, 5.5])]),

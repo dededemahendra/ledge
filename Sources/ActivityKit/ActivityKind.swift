@@ -41,6 +41,12 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
     /// runs, above media (a running timer is what the island is for) and
     /// below every blip, which pre-empts it for its few seconds.
     case timer
+    /// A script's own progress (2027-01-02): sticky until it says it is done,
+    /// just under a Clock timer, whose ring it shares.
+    case progress
+    /// A long command still going in a terminal that isn't in front
+    /// (2027-01-02): sticky, under GitHub's checks, over an iPhone's.
+    case commandRun
     /// GitHub checks or a run of the user's going now (2026-10-22):
     /// sticky while anything runs, under a Clock timer (the user's own
     /// doing), over an iPhone Live Activity.
@@ -76,6 +82,8 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
         case .call:         return 30
         case .agentWaiting: return 25
         case .timer:        return 20
+        case .progress:     return 19
+        case .commandRun:   return 17
         case .githubRun:    return 18
         case .liveActivity: return 15
         case .media:        return 10
@@ -100,6 +108,8 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
         case .call:         return nil
         case .agentWaiting: return nil
         case .timer:        return nil
+        case .progress:     return nil
+        case .commandRun:   return nil
         case .githubRun:    return nil
         case .liveActivity: return nil
         case .media:        return nil

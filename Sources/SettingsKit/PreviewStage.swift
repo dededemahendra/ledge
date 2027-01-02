@@ -194,6 +194,12 @@ public enum PreviewStage {
             c.setActivities([PreviewSample.longCommand], overflow: 0)
             c.setCaption(PreviewSample.longCommandCaption)
             return caption(scene, sample: "no long command yet")
+        case .scriptProgress:
+            c.setActivities([NotchController.ActivityDisplay(
+                id: NotchController.progressActivityID, title: "Deploy", compactText: "40%", barFill: 0.4
+            )], overflow: 0)
+            c.setCaption("Deploy")
+            return caption(scene, sample: "no script running")
         }
     }
 

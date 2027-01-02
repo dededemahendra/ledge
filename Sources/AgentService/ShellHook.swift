@@ -2,7 +2,10 @@ import Foundation
 
 /// Ledge's block in `~/.zshrc` for long commands (2026-10-23): times each
 /// command and, at 10 s or more, hands it to the helper's `command` mode in
-/// the background. Matched only by its exact marker lines.
+/// the background. Since 2027-01-02 it also starts the helper's `running` mode
+/// with each command and stops it at the prompt, so Ledge can show one that
+/// is still going; the line goes in the environment, since arguments are for
+/// every user of the Mac to read and this one stays. Matched only by its exact marker lines.
 public enum ShellHookBlock {
     public static let begin = "# >>> Ledge long commands >>>"
     public static let end = "# <<< Ledge long commands <<<"
@@ -13,10 +16,18 @@ public enum ShellHookBlock {
         if [[ -o interactive && -x "$HOME/Library/Application Support/Ledge/ledge-agent-hook" ]]; then
           zmodload zsh/datetime
           autoload -Uz add-zsh-hook
-          typeset -g __ledge_cmd_start= __ledge_cmd_line=
-          __ledge_cmd_preexec() { __ledge_cmd_start=$EPOCHREALTIME; __ledge_cmd_line=$1 }
+          typeset -g __ledge_cmd_start= __ledge_cmd_line= __ledge_cmd_pid=
+          __ledge_cmd_preexec() {
+            local h="$HOME/Library/Application Support/Ledge/ledge-agent-hook"
+            __ledge_cmd_start=$EPOCHREALTIME; __ledge_cmd_line=$1; __ledge_cmd_pid=
+            [[ -x $h ]] || return 0
+            LEDGE_LINE="$1" "$h" running </dev/null >/dev/null 2>&1 &!
+            __ledge_cmd_pid=$!
+          }
           __ledge_cmd_precmd() {
             local s=$? h="$HOME/Library/Application Support/Ledge/ledge-agent-hook"
+            [[ -n $__ledge_cmd_pid ]] && kill $__ledge_cmd_pid 2>/dev/null
+            __ledge_cmd_pid=
             [[ -n $__ledge_cmd_start ]] || return 0
             local d=$(( EPOCHREALTIME - __ledge_cmd_start ))
             __ledge_cmd_start=
@@ -42,8 +53,15 @@ public enum ShellHookBlock {
         return .broken
     }
 
-    /// Appends the block after a blank line; unchanged if it is there.
+    /// Appends the block after a blank line. One that is there stays where it
+    /// is, brought up to date (2027-01-02).
     public static func installing(into text: String) -> String {
+        if state(of: text) == .present {
+            var lines = text.components(separatedBy: "\n")
+            guard let first = lines.firstIndex(of: begin), let last = lines.firstIndex(of: end) else { return text }
+            lines.replaceSubrange(first...last, with: Self.text.components(separatedBy: "\n").dropLast())
+            return lines.joined(separator: "\n")
+        }
         guard state(of: text) == .absent else { return text }
         guard !text.isEmpty else { return Self.text }
         let base = text.hasSuffix("\n") ? text : text + "\n"

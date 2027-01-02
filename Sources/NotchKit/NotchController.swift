@@ -367,9 +367,14 @@ public final class NotchController {
 
     /// `AppModel` inserts a finished command's blip with this id (2026-10-23).
     public static let commandActivityID = "command"
+    /// …one still going with this, and a script's progress with the last
+    /// (2027-01-02). Each says what it is in a caption once, as it starts.
+    public static let commandRunActivityID = "command-run"
+    public static let progressActivityID = "progress"
 
     public var isCommandLeading: Bool {
-        activities.first?.id == Self.commandActivityID
+        guard let id = activities.first?.id else { return false }
+        return id == Self.commandActivityID || id == Self.commandRunActivityID || id == Self.progressActivityID
     }
 
     public var isLiveActivityLeading: Bool {

@@ -185,6 +185,7 @@ final class AppModel {
         }
 
         agents.onMoment = { [weak self] in self?.showAgentMoment($0) }
+        progress.onFinish = { [weak self] in self?.showProgressEnd($0, passed: $1) }
         commands.onResult = { [weak self] passed in self?.creatureReacts(passed ? .happy : .panic) }
         commands.onMoment = { [weak self] in self?.showCommandMoment($0) }
         agents.onChange = { [weak self] in self?.publishAgentPanel() }
@@ -207,6 +208,8 @@ final class AppModel {
                 self?.refreshCall()
                 self?.refreshCharging()
                 self?.refreshCreature()
+                self?.refreshRunningCommand()
+                self?.refreshProgress()
                 self?.refreshLiveActivityOnHover()
                 self?.showPendingUpdate()
                 self?.refreshGitHub()
@@ -252,6 +255,7 @@ final class AppModel {
         agents.suspend()
         // The block stays in ~/.zshrc: it is the user's setting.
         commands.suspend()
+        progress.suspend()
         call.stop()
         clearMediaTask?.cancel()
         clearMediaTask = nil
@@ -457,6 +461,87 @@ final class AppModel {
         publish()
         commandCaptionShown = moment.caption
         showCaption(moment.caption, for: ttl)
+    }
+
+    private var commandRunShown: ActivityRecord?
+    private var commandRunApp: CallAppInfo?
+    private var commandRunSaid: CommandMonitor.Running?
+
+    /// Every tick: the command still going in a terminal that isn't in front,
+    /// and its clock. None on the lock screen.
+    private func refreshRunningCommand() {
+        let shown = settings.showsLongCommands && !presenter.isLocked ? commands.shown : nil
+        guard let shown else {
+            guard commandRunShown != nil else { return }
+            commandRunShown = nil
+            queue.remove(kind: .commandRun)
+            publish()
+            return
+        }
+        let now = Date()
+        let record = ActivityRecord(
+            id: NotchController.commandRunActivityID, kind: .commandRun, insertedAt: commandRunShown?.insertedAt ?? now, ttl: nil,
+            title: shown.label, compactText: TimerText.format(seconds: now.timeIntervalSince(shown.since).rounded(.down)),
+            symbolName: "terminal", url: URL(string: "ledge://command-run")
+        )
+        guard record.compactText != commandRunShown?.compactText || record.title != commandRunShown?.title else { return }
+        commandRunShown = record
+        commandRunApp = shown.app
+        queue.insert(record)
+        publish()
+        // What it is, once per command, and only where it can be read.
+        if commandRunSaid != shown, presenter.controller.activities.first?.id == record.id {
+            commandRunSaid = shown
+            showCaption(shown.label)
+        }
+    }
+
+    // MARK: - Progress from scripts (2027-01-02)
+
+    private let progress = ProgressMonitor()
+    var scriptProgressProblem: String? { progress.problem }
+    private var progressShown: ActivityRecord?
+    private var progressSaid: String?
+
+    private func refreshProgress() {
+        progress.tick(now: Date())
+        guard !presenter.isLocked, let item = progress.latest else {
+            guard progressShown != nil else { return }
+            progressShown = nil
+            if progress.latest == nil { progressSaid = nil }
+            queue.remove(kind: .progress)
+            publish()
+            return
+        }
+        let record = ActivityRecord(
+            id: NotchController.progressActivityID, kind: .progress, insertedAt: progressShown?.insertedAt ?? Date(), ttl: nil,
+            title: item.label, compactText: "\(Int((item.fraction * 100).rounded(.down)))%", barFill: item.fraction,
+            url: URL(string: "ledge://progress")
+        )
+        guard record.compactText != progressShown?.compactText || record.title != progressShown?.title else { return }
+        progressShown = record
+        queue.insert(record)
+        publish()
+        if progressSaid != item.label, presenter.controller.activities.first?.id == record.id {
+            progressSaid = item.label
+            showCaption(item.label)
+        }
+    }
+
+    /// Done or failed: the long command's blip, with the script's own label.
+    private func showProgressEnd(_ label: String, passed: Bool) {
+        creatureReacts(passed ? .happy : .panic)
+        refreshProgress()
+        guard !presenter.isLocked else { return }
+        let ttl = ActivityKind.command.defaultTTL ?? 5
+        queue.insert(ActivityRecord(
+            id: NotchController.commandActivityID, kind: .command, insertedAt: Date(), ttl: ttl,
+            title: label, compactText: passed ? "Done" : "Failed",
+            symbolName: passed ? "checkmark.circle.fill" : "xmark.circle.fill", tint: passed ? .positive : .warning
+        ))
+        publish()
+        commandCaptionShown = label
+        showCaption(label, for: ttl)
     }
 
     /// Clears the caption only while it is still the command blip's.
@@ -1310,6 +1395,11 @@ final class AppModel {
             clearCommandCaption()
             publish()
         }
+        if settings.showsScriptProgress {
+            if !progress.isOn { progress.enable() }
+        } else if progress.isOn || progress.problem != nil {
+            progress.disable()
+        }
     }
 
     /// The Calendar pane's list.
@@ -1730,6 +1820,17 @@ final class AppModel {
         // A finished command (2026-10-23): its terminal comes forward.
         if url.scheme == "ledge", url.host() == "command" {
             if let app = commandApp { activateApp(bundleID: app.bundleID, pid: app.pid) }
+            return
+        }
+        // One still going (2027-01-02), and a script's progress, which a click
+        // puts away: there is no window to bring.
+        if url.scheme == "ledge", url.host() == "command-run" {
+            if let app = commandRunApp { activateApp(bundleID: app.bundleID, pid: app.pid) }
+            return
+        }
+        if url.scheme == "ledge", url.host() == "progress" {
+            progress.dismissLatest()
+            refreshProgress()
             return
         }
         // A Claude Code session (2026-10-23): its window comes forward.

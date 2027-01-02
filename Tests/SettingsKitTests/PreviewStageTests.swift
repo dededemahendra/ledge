@@ -92,8 +92,9 @@ private func island() -> NotchController {
     let defaults = UserDefaults(suiteName: suite)!
     defaults.removePersistentDomain(forName: suite)
     let s = AppSettings(defaults: defaults)
-    #expect(PreviewScene.allCases.filter { $0 != .longCommand }.allSatisfy { $0.isOn(in: s) }, "everything is on by default")
+    #expect(PreviewScene.allCases.filter { $0 != .longCommand && $0 != .scriptProgress }.allSatisfy { $0.isOn(in: s) }, "everything is on by default")
     #expect(!PreviewScene.longCommand.isOn(in: s), "it edits ~/.zshrc, so it waits for the user")
+    #expect(!PreviewScene.scriptProgress.isOn(in: s), "it adds a command, so it waits too")
     s.showsBattery = false
     s.showsVolumeBrightness = false
     #expect(!PreviewScene.battery.isOn(in: s))

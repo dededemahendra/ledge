@@ -937,7 +937,8 @@ public struct NotchRootView: View {
                 GitHubRunRing(color: tintColor(for: activity.tint) ?? contentColor, count: activity.badge,
                               reduceMotion: controller.reduceMotion)
             }
-        } else if let activity = controller.activities.first, activity.id == NotchController.timerActivityID,
+        } else if let activity = controller.activities.first,
+                  activity.id == NotchController.timerActivityID || activity.id == NotchController.progressActivityID,
                   let fill = activity.barFill {
             // A running countdown (2026-09-29): a ring emptying clockwise
             // from the top, the Dynamic Island's own timer glyph. Paused
@@ -1367,6 +1368,8 @@ public struct NotchRootView: View {
                     || activity.id == NotchController.githubRunActivityID
                     || activity.id == NotchController.callActivityID
                     || activity.id == NotchController.agentRunActivityID
+                    || activity.id == NotchController.commandRunActivityID
+                    || activity.id == NotchController.progressActivityID
                 // …and a GitHub blip's word, in its event's colour (2026-10-22).
                 // …and an agent blip's or waiting item's word, in its record's tint (2026-10-23).
                 let isGitHub = activity.id == NotchController.githubActivityID

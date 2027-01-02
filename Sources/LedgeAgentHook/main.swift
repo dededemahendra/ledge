@@ -22,6 +22,37 @@ if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "command" {
     exit(0)
 }
 
+// The zsh block's other mode (2027-01-02): a command that has just started.
+if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "running" {
+    let shell = getppid()
+    let message = RunningCommand.message(line: ProcessInfo.processInfo.environment["LEDGE_LINE"] ?? "", cwd: FileManager.default.currentDirectoryPath,
+                                         pids: AgentProcess.parentChain(from: me), stamp: stamp)
+    RunningCommand.wait(for: shell) {
+        if let message, let line = try? JSONEncoder().encode(message) {
+            AgentSocket.hold(line + Data([0x0A]), on: AgentSocket.commandsSocketURL(), timeout: 0.5)
+        }
+    }
+    exit(0)
+}
+
+// `ledge progress …` from a script (2027-01-02). With Ledge not there it still
+// succeeds: a script must not fail over its progress.
+if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "progress" {
+    guard let message = ProgressMessage(arguments: Array(CommandLine.arguments.dropFirst(2))) else {
+        FileHandle.standardError.write(Data(ProgressMessage.usage.utf8))
+        exit(64)
+    }
+    if let line = try? JSONEncoder().encode(message) {
+        _ = AgentSocket.send(line + Data([0x0A]), to: AgentSocket.progressSocketURL(), timeout: 0.5)
+    }
+    exit(0)
+}
+// Run by hand as `ledge`, it would wait for a hook's input that never comes.
+if (CommandLine.arguments[0] as NSString).lastPathComponent == "ledge" {
+    FileHandle.standardError.write(Data(ProgressMessage.usage.utf8))
+    exit(64)
+}
+
 // The permission hook's mode (2027-01-02): Ledge may answer, so the helper
 // stays on the line. Claude shows its own dialog meanwhile, and whichever is
 // answered first counts. No answer prints nothing, which decides nothing.

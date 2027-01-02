@@ -40,6 +40,7 @@ public final class AppSettings {
         public static let agentFailed = "agentFailed"
         public static let agentAnswers = "agentAnswers"
         public static let showsLongCommands = "showsLongCommands"
+        public static let showsScriptProgress = "showsScriptProgress"
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
         public static let agentRunningStyle = "agentRunningStyle"
@@ -145,6 +146,9 @@ public final class AppSettings {
     /// Long terminal commands on the island (2026-10-23): off until the user
     /// switches it on, which puts Ledge's block into `~/.zshrc`.
     public var showsLongCommands: Bool { didSet { save(showsLongCommands, Key.showsLongCommands) } }
+    /// Progress from scripts (2027-01-02): off until the user switches it on,
+    /// which puts a `ledge` command into `~/.local/bin`.
+    public var showsScriptProgress: Bool { didSet { save(showsScriptProgress, Key.showsScriptProgress) } }
     /// Bars that move with the sound, in the ear and behind the card
     /// (2026-12-16): off until the user switches it on, which is when macOS
     /// asks to let Ledge hear system audio.
@@ -212,6 +216,7 @@ public final class AppSettings {
         agentFailed = defaults.object(forKey: Key.agentFailed) as? Bool ?? true
         agentAnswers = defaults.object(forKey: Key.agentAnswers) as? Bool ?? true
         showsLongCommands = defaults.object(forKey: Key.showsLongCommands) as? Bool ?? false
+        showsScriptProgress = defaults.object(forKey: Key.showsScriptProgress) as? Bool ?? false
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
         agentRunningStyle = (defaults.string(forKey: Key.agentRunningStyle)).flatMap(AgentRunningStyle.init(rawValue:)) ?? .logo

@@ -9,7 +9,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
     case meeting, reminder, nowPlaying, songCaption, hoverCard, lockScreen, update
     case githubRunning, githubChecks, githubReviews, githubMerges, githubRequests, githubRuns
     case agentWaiting, agentWorking, agentFinished, agentFailed
-    case longCommand
+    case longCommand, scriptProgress
 
     /// The caption under the island: the option's own name.
     public var title: String {
@@ -41,6 +41,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .agentFinished:       return "Finished its turn"
         case .agentFailed:         return "Failed"
         case .longCommand:         return "Long commands"
+        case .scriptProgress:      return "Progress from scripts"
         }
     }
 
@@ -74,6 +75,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .agentFinished:          return settings.agentFinished
         case .agentFailed:            return settings.agentFailed
         case .longCommand:            return settings.showsLongCommands
+        case .scriptProgress:         return settings.showsScriptProgress
         case .nowPlaying, .hoverCard: return true
         }
     }
