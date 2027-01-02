@@ -9,6 +9,9 @@ public struct SyncedLyrics: Sendable, Equatable {
     }
 
     static let maxLine = 120
+    /// Timed lines in all: a line may repeat under many marks, so the count of
+    /// raw lines alone bounds nothing. No song comes near it.
+    static let maxLines = 600
     /// What stands for a stretch without words.
     public static let interlude = "♪"
 
@@ -21,10 +24,11 @@ public struct SyncedLyrics: Sendable, Equatable {
             var rest = raw[...]
             var times: [Double] = []
             // A repeated line carries all its times: "[00:10.00][01:10.00]Words".
-            while rest.first == "[", let end = rest.firstIndex(of: "]") {
+            while found.count + times.count < Self.maxLines, rest.first == "[", let end = rest.firstIndex(of: "]") {
                 if let time = Self.seconds(rest[rest.index(after: rest.startIndex)..<end]) { times.append(time) }
                 rest = rest[rest.index(after: end)...]
             }
+            if times.isEmpty { continue }
             let text = Self.plain(String(rest))
             found += times.map { Line(at: $0, text: text) }
         }
@@ -53,13 +57,18 @@ public struct SyncedLyrics: Sendable, Equatable {
     public var following: [(at: Double, text: String, end: Double?)] {
         var result: [(at: Double, text: String, end: Double?)] = []
         if let first = lines.first, first.at >= Self.shortestBreak { result.append((0, "", first.at)) }
+        // Backwards once, remembering the next later mark.
+        var ends = [Double?](repeating: nil, count: lines.count)
+        for index in lines.indices.dropLast().reversed() {
+            ends[index] = lines[index + 1].at > lines[index].at ? lines[index + 1].at : ends[index + 1]
+        }
         for (index, line) in lines.enumerated() {
             let text = line.text == Self.interlude ? "" : line.text
             if text.isEmpty {
                 guard index + 1 < lines.count, lines[index + 1].at - line.at >= Self.shortestBreak,
                       result.last?.text.isEmpty != true else { continue }
             }
-            result.append((line.at, text, lines[(index + 1)...].first { $0.at > line.at }?.at))
+            result.append((line.at, text, ends[index]))
         }
         return result
     }

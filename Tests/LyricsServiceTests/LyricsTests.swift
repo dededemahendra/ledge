@@ -71,3 +71,9 @@ import Testing
     let lyrics = try #require(SyncedLyrics(lrc: "[00:10]One\n[00:12]\n[00:13]Two"))
     #expect(lyrics.following.map(\.end) == [10, 12, nil])
 }
+
+@Test func manyMarksOnOneLineAreBounded() throws {
+    let marks = String(repeating: "[00:01]", count: 40_000)
+    let lyrics = try #require(SyncedLyrics(lrc: marks + "A\n[00:02]B"))
+    #expect(lyrics.following.count <= SyncedLyrics.maxLines)
+}
