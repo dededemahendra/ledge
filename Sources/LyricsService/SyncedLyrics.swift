@@ -48,11 +48,21 @@ public struct SyncedLyrics: Sendable, Equatable {
     }
 
     /// Somebody typed this into a public database: one line of plain text.
+    /// Bounded in scalars too, and at most three marks on a letter: one
+    /// character can otherwise be thousands of accents tall.
     private static func plain(_ text: String) -> String {
-        let kept = text.unicodeScalars.filter { scalar in
+        var marks = 0
+        let kept = text.unicodeScalars.prefix(maxLine * 4).filter { scalar in
             switch scalar.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator, .privateUse, .surrogate, .unassigned: scalar == "\u{200D}"
-            default: true
+            // Never seen, so never a new letter: the count goes on.
+            case .control, .format, .lineSeparator, .paragraphSeparator, .privateUse, .surrogate, .unassigned:
+                return scalar == "\u{200D}"
+            case .nonspacingMark, .enclosingMark, .spacingMark:
+                marks += 1
+                return marks <= 3
+            default:
+                marks = 0
+                return true
             }
         }
         return String(String(String.UnicodeScalarView(kept)).trimmingCharacters(in: .whitespaces).prefix(maxLine))

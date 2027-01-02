@@ -14,7 +14,8 @@ public actor LyricsClient {
             self.title = title
             self.artist = artist
             self.album = album.flatMap { $0.isEmpty ? nil : $0 }
-            self.duration = duration.flatMap { $0.isFinite && $0 > 0 ? $0.rounded() : nil }
+            // Any app can claim any length.
+            self.duration = duration.flatMap { $0 >= 1 && $0 < 86_400 ? $0.rounded() : nil }
         }
     }
 
@@ -25,7 +26,23 @@ public actor LyricsClient {
         configuration.timeoutIntervalForResource = 30
         return URLSession(configuration: configuration)
     }()
-    public static let session: Fetch = { request in try await ephemeral.data(for: request) }
+    /// Stops reading at `maxBytes`, whatever the server means to send.
+    public static let session: Fetch = { request in
+        let (bytes, response) = try await ephemeral.bytes(for: request)
+        guard response.url?.host() == request.url?.host(), response.expectedContentLength <= Int64(maxBytes) else {
+            bytes.task.cancel()
+            throw URLError(.dataLengthExceedsMaximum)
+        }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > maxBytes {
+                bytes.task.cancel()
+                throw URLError(.dataLengthExceedsMaximum)
+            }
+        }
+        return (data, response)
+    }
 
     static let maxBytes = 512 * 1024
     static let maxSongs = 30

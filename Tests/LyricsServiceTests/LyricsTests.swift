@@ -40,3 +40,15 @@ import Testing
     #expect(asked.count == 3, "none is an answer too")
     #expect(LyricsClient.Song(title: "X", artist: nil, album: nil, duration: 3) == nil)
 }
+
+@Test func whatAnybodyCanTypeStaysSmall() throws {
+    let tower = try #require(SyncedLyrics(lrc: "[00:01.00]a" + String(repeating: "\u{301}", count: 5000) + "b"))
+    #expect(tower.lines[0].text.unicodeScalars.count <= 5)
+    let hidden = try #require(SyncedLyrics(lrc: "[00:01.00]a" + String(repeating: "\u{301}\u{301}\u{301}\u{200B}\u{200D}", count: 50)))
+    #expect(hidden.lines[0].text.unicodeScalars.filter { $0 == "\u{301}" }.count == 3, "invisible characters start no new letter")
+    for length in [1e300, -1, 0, .infinity, .nan] {
+        let song = try #require(LyricsClient.Song(title: "A", artist: "B", album: nil, duration: length))
+        #expect(song.duration == nil)
+        #expect(LyricsClient.request(song).url?.query()?.contains("duration") == false)
+    }
+}
