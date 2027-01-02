@@ -49,7 +49,7 @@ reuse or redistribute the code.
 
 | Trigger | Island |
 | --- | --- |
-| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, five thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back. With Settings › Media › Lyrics on, the line being sung sits under the notch |
+| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, five thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back. With Settings › Media › Lyrics on, the line being sung sits under the notch, a light running along it; see Lyrics below |
 | Video playing in a browser (Safari, Chrome, Arc, Firefox, Edge, Brave) or a player (IINA, VLC, QuickTime Player, Infuse) | the same as music, while the video plays; it stays two minutes once paused, never comes up for a live stream or a tab that is only paused, and steps aside for a call. Each has its own switch in Settings › Media |
 | Song changes | the island drops one line for 3 s: "Title · Artist" |
 | Nothing playing, cursor resting on the island | the calendar card (below): today and the next day with something on; click an item to join, or to open it in Calendar or Reminders |
@@ -93,6 +93,17 @@ shows as a grid instead — weekends dimmed, busy days in red, today on a disc. 
 elsewhere, or Escape, to unpin. A click on a blip with nothing playing does nothing. Two-finger swipe left or right over the island
 to skip tracks.
 
+**Lyrics** (off until you switch on Settings › Media › Lyrics) follow the song in three places, each with its own
+switch: one line under the closed island, a list on the open card, and, off until you pick it, **floating lyrics** on
+the screen itself. On the card the line being sung is bright and the list moves with it; scroll to read ahead, click a
+line to jump there. The floating words have no box behind them and let clicks through; hold ⌘ over them and drag to
+move them, and Settings has their size, whether the next line shows, and a button that puts them back. Three dots
+light up through a stretch without singing. The light goes letter by letter at a guessed pace, since the database times
+whole lines only; Light follows the singing turns it off. A song the database doesn't have shows no lyrics.
+
+**Icons** on the island and in Settings are drawn by hand, and so are the rings, the song's progress line and the
+visualizer's bars. Settings › General › Icon style swaps them for Apple's own symbols and plain shapes.
+
 ## Build and run
 
 Swift 6.4 toolchain (Xcode 27 or the matching Command Line Tools), SwiftPM
@@ -135,15 +146,15 @@ the menu says so when both are refused.
 
 The menu bar icon's "Settings…" (or `open ledge://settings`) opens a window in
 System Settings' idiom: a sidebar of sections, grouped forms. Every option has an icon and a line on what it does, and the General, Island, Media and Calendar panes open with a live preview of the island that shows the option the pointer rests on, with your own song, meeting and battery where there are any. General (launch at
-login, how long the cursor rests before the island opens, the song-change
+login, hand-drawn or standard icons, how long the cursor rests before the island opens, the song-change
 caption, and global shortcuts for the card, the waiting agent and the call's mute, none set until you pick them), Island (which blips show: keys, battery, devices, low peripherals, downloads, Focus, Clock timers, calls, Live Activities,
 calendar events, reminders; and whether the island shows on the lock screen, look
-only), Media (which music apps and browsers the island follows, the audio visualizer and lyrics),
+only), Media (which music apps and browsers the island follows, the audio visualizer, and where and how lyrics show),
 Calendar (how many minutes before an event, and which calendars and reminder
 lists to follow — every one the Mac has, grouped by account with its colour; a
 calendar added later is on until switched off), GitHub (connect with your gh login or a token, and which moments the island tells you about), Agents (the switch, its status, and which of the four moments the island tells you about), Permissions (each grant, what it
 unlocks, a button to the right pane), About. Everything is on by default, as
-the app behaved before it had settings, except what edits a file of yours, asks a server or changes something there; changes apply at once.
+the app behaved before it had settings, except what edits a file of yours, asks a server or changes something there, and the floating lyrics; changes apply at once.
 
 ## What it deliberately doesn't do
 
