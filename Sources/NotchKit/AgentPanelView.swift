@@ -136,6 +136,9 @@ struct AgentPanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let hero = data.hero {
                 reveal(heroCard(hero), order: 0)
+                if let ask = hero.ask {
+                    reveal(answers(hero.id, ask), order: 1)
+                }
                 if !data.rows.isEmpty {
                     reveal(Rectangle()
                         .fill(contentColor.opacity(0.12))
@@ -209,8 +212,10 @@ struct AgentPanelView: View {
                     .padding(.top, 2)
                 Text(hero.detail)
                     .font(.system(size: 10, design: hero.isCommand ? .monospaced : .default))
-                    .foregroundStyle(contentColor.opacity(0.55))
-                    .lineLimit(1)
+                    .foregroundStyle(contentColor.opacity(hero.ask == nil ? 0.55 : 0.8))
+                    // An ask shows whole: nobody allows what they can't see (2027-01-02).
+                    .lineLimit(hero.ask == nil ? 1 : nil)
+                    .fixedSize(horizontal: false, vertical: hero.ask != nil)
                     .truncationMode(.tail)
                     .padding(.top, 1)
             }
@@ -218,6 +223,20 @@ struct AgentPanelView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ListRowButtonStyle(reduceMotion: reduceMotion))
+    }
+
+    /// Deny and Allow under an ask (2027-01-02): two capsules sharing the
+    /// row, Allow the bright one.
+    private func answers(_ session: String, _ ask: Int64) -> some View {
+        HStack(spacing: 8) {
+            CardButton(title: "Deny", contentColor: contentColor, reduceMotion: reduceMotion) {
+                emit(.answerAgent(session: session, ask: ask, allow: false))
+            }
+            CardButton(title: "Allow", isProminent: true, contentColor: contentColor, reduceMotion: reduceMotion) {
+                emit(.answerAgent(session: session, ask: ask, allow: true))
+            }
+        }
+        .padding(.top, 8)
     }
 
     @ViewBuilder
@@ -368,9 +387,28 @@ extension AgentPanelData {
         let more = rows.count - shown
         var height: CGFloat = 6                                  // top padding
         height += hasHero ? 48 : 14                              // hero card, or the AGENTS label
+        if let hero, hero.ask != nil {
+            height += hero.extraAskHeight + 8 + CardButton.height   // the rest of the ask, then the buttons
+        }
         if hasHero, !rows.isEmpty { height += 9.5 }              // the rule between them
         height += CGFloat(shown) * AgentPanelView.rowHeight(hasHero: hasHero)
         if more > 0 { height += 13 }                             // "n more"
         return height + 12                                       // room under the last line
+    }
+}
+
+extension AgentPanelData.Hero {
+    /// What an ask's lines past the first add to the card (2027-01-02).
+    var extraAskHeight: CGFloat {
+        guard ask != nil else { return 0 }
+        let font = isCommand ? NSFont.monospacedSystemFont(ofSize: 10, weight: .regular) : .systemFont(ofSize: 10)
+        func height(_ text: String) -> CGFloat {
+            (text as NSString).boundingRect(
+                with: CGSize(width: NotchMetrics.expandedWidth - 30, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font]
+            ).height
+        }
+        // SwiftUI sets these lines 13 pt apart, a little looser than AppKit.
+        return max(0, (height(detail) / height("x")).rounded() - 1) * 13
     }
 }

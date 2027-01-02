@@ -148,6 +148,8 @@ public enum NotchIntent: Sendable, Equatable {
     /// The call card's "Not a call": hide the pill for the app on the mic
     /// from then on.
     case hideCallApp
+    /// The agents card's Allow or Deny (2027-01-02), for exactly the ask it showed.
+    case answerAgent(session: String, ask: Int64, allow: Bool)
 }
 
 /// One entry of the panel's output picker. A pure value like
@@ -802,7 +804,7 @@ public final class NotchController {
                 : metrics.oneActivity(earWidth: leadingEarWidth)
         case .expanded:
             if panel == .call, callPanel != nil { return metrics.callCard }
-            if panel == .agents, let agentPanel { return metrics.agentCard(contentHeight: agentPanel.contentHeight) }
+            if panel == .agents, let agentPanel { return metrics.agentCard(contentHeight: agentPanel.contentHeight, hasAsk: agentPanel.hero?.ask != nil) }
             return metrics.expanded(
                 outputRows: panel == .media && isOutputPickerOpen ? outputs.count : 0,
                 earsShowing: earsShowAboveCard

@@ -48,6 +48,11 @@ public struct AgentSession: Sendable, Equatable, Identifiable {
     /// The subagent whose ask the session waits on; nil is the main thread.
     var waitingAgent: String?
 
+    /// The permission ask it waits on, by the asking hook's stamp, and the
+    /// whole of it when the island may answer (2027-01-02).
+    public internal(set) var askID: Int64?
+    public internal(set) var ask: String?
+
     /// A session as a preview or a test sample (2026-10-23).
     public init(id: String, name: String, project: String, projectPath: String = "", state: AgentSession.State,
                 stateSince: Date = Date(), turnStart: Date? = nil) {
@@ -167,7 +172,25 @@ public struct AgentSessions: Sendable, Equatable {
         sessions[i].action = nil
         sessions[i].actionIsCommand = false
         sessions[i].waitingAgent = nil
+        sessions[i].askID = nil
+        sessions[i].ask = nil
         sessions[i].lastStamp = max(sessions[i].lastStamp, Int64(now.timeIntervalSince1970 * 1_000_000))
+    }
+
+    /// Answered on the island (2027-01-02): back to work, or on to `next`,
+    /// another ask of the same session still open.
+    mutating func answered(session id: String, next: AgentMessage?, now: Date) {
+        guard let i = sessions.firstIndex(where: { $0.id == id }), case .waiting = sessions[i].state else { return }
+        var session = sessions[i]
+        if let next {
+            _ = wait(&session, next, now: now)
+            session.stateSince = now
+            session.askID = next.stamp
+            session.ask = next.ask
+        } else {
+            work(&session, now: now)
+        }
+        sessions[i] = session
     }
 
     public mutating func processExited(_ pid: Int32) {
@@ -229,7 +252,11 @@ public struct AgentSessions: Sendable, Equatable {
             case .waiting, .idle, .finished, .failed: break
             }
         case "PermissionRequest":
-            return wait(&s, m, now: now)
+            let moment = wait(&s, m, now: now)
+            s.askID = m.stamp
+            // A plan and a question are answered where they can be read.
+            if case .waiting(.permission) = s.state { s.ask = m.ask }
+            return moment
         case "Notification":
             guard let kind = m.notification, Self.waitingNotifications.contains(kind) else { return nil }
             // Already waiting: keep the existing detail, which (e.g. "Bash: make test") is more specific than the notification's text.
@@ -281,6 +308,8 @@ public struct AgentSessions: Sendable, Equatable {
         if case .waiting = s.state { wasWaiting = true }
         if s.turnStart == nil { s.turnStart = now }
         s.waitingAgent = agent
+        s.askID = nil
+        s.ask = nil
         if wasWaiting {
             s.state = state
             return nil
@@ -302,7 +331,11 @@ public struct AgentSessions: Sendable, Equatable {
     private func set(_ s: inout AgentSession, _ state: AgentSession.State, now: Date) {
         if s.state != state { s.stateSince = now }
         s.state = state
-        if case .waiting = state {} else { s.waitingAgent = nil }
+        if case .waiting = state {} else {
+            s.waitingAgent = nil
+            s.askID = nil
+            s.ask = nil
+        }
     }
 
     // MARK: - Names and order

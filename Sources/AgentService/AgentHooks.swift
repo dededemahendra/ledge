@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import AgentWire
 
 /// Ledge's hook entries in Claude Code's settings.json.
 public enum AgentHooks {
@@ -18,6 +19,17 @@ public enum AgentHooks {
         return "[ -x \(quoted) ] && \(quoted) || true"
     }
 
+    /// The permission hook's (2027-01-02), which waits for an answer from the island.
+    public static func askCommand(helper: String) -> String {
+        let quoted = "'" + helper.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        return "[ -x \(quoted) ] && \(quoted) ask || true"
+    }
+
+    /// What `event`'s hook runs.
+    private static func command(event: String, helper: String, answers: Bool) -> String {
+        answers && event == "PermissionRequest" ? askCommand(helper: helper) : command(helper: helper)
+    }
+
     /// Every `hooks` an object, and every copy of each of the ten events in it a list (2026-10-23).
     /// Anything else is someone's content Ledge can't read, and it is left alone.
     public static func hasExpectedShape(_ settings: OrderedJSON) -> Bool {
@@ -31,13 +43,19 @@ public enum AgentHooks {
         return true
     }
 
-    private static func ledgeGroup(event: String, helper: String) -> OrderedJSON {
-        let hook: OrderedJSON = .object([
+    private static func ledgeGroup(event: String, helper: String, answers: Bool) -> OrderedJSON {
+        var parts: [(key: String, value: OrderedJSON)] = [
             (key: "type", value: .string("command")),
-            (key: "command", value: .string(command(helper: helper))),
-            (key: "async", value: .bool(true)),
-            (key: "timeout", value: .number("5")),
-        ])
+            (key: "command", value: .string(command(event: event, helper: helper, answers: answers))),
+        ]
+        // An async hook can't decide; Claude's own dialog doesn't wait for a
+        // synchronous one (tried 2027-01-02).
+        if answers, event == "PermissionRequest" {
+            parts.append((key: "timeout", value: .number("\(AgentAsk.hookTimeout)")))
+        } else {
+            parts += [(key: "async", value: .bool(true)), (key: "timeout", value: .number("5"))]
+        }
+        let hook: OrderedJSON = .object(parts)
         var members: [(key: String, value: OrderedJSON)] = []
         if matcherEvents.contains(event) { members.append((key: "matcher", value: .string("*"))) }
         members.append((key: "hooks", value: .array([hook])))
@@ -100,7 +118,7 @@ public enum AgentHooks {
 
     /// Ledge's group keeps its place when it is alone in its group; otherwise it goes last.
     /// Settings of an unexpected shape come back unchanged.
-    public static func installing(into settings: OrderedJSON, helper: String) -> OrderedJSON {
+    public static func installing(into settings: OrderedJSON, helper: String, answers: Bool = false) -> OrderedJSON {
         guard hasExpectedShape(settings), case .object(var top) = settings else { return settings }
         var hooksIndex = top.lastIndex { $0.key == "hooks" }
         if hooksIndex == nil {
@@ -120,7 +138,7 @@ public enum AgentHooks {
         evs = rebuilt
 
         for event in events {
-            let group = ledgeGroup(event: event, helper: helper)
+            let group = ledgeGroup(event: event, helper: helper, answers: answers)
             guard let ei = evs.lastIndex(where: { $0.key == event }) else {
                 evs.append((key: event, value: .array([group])))
                 continue
@@ -141,9 +159,9 @@ public enum AgentHooks {
     }
 
     /// Ledge's entries are there for all ten events and point at `helper`.
-    public static func isInstalled(in settings: OrderedJSON, helper: String) -> Bool {
-        let want = command(helper: helper)
-        return events.allSatisfy { event in
+    public static func isInstalled(in settings: OrderedJSON, helper: String, answers: Bool = false) -> Bool {
+        events.allSatisfy { event in
+            let want = command(event: event, helper: helper, answers: answers)
             guard case .array(let groups)? = settings["hooks"]?[event] else { return false }
             return groups.contains { group in
                 guard case .array(let hooks)? = group["hooks"] else { return false }
@@ -197,17 +215,17 @@ public struct AgentSettingsFile: Sendable {
         return json
     }
 
-    public func install(helper: String) throws(Problem) {
-        try edit(creating: true) { AgentHooks.installing(into: $0, helper: helper) }
+    public func install(helper: String, answers: Bool = false) throws(Problem) {
+        try edit(creating: true) { AgentHooks.installing(into: $0, helper: helper, answers: answers) }
     }
 
     public func uninstall() throws(Problem) {
         try edit(creating: false) { AgentHooks.removing(from: $0) }
     }
 
-    public func isInstalled(helper: String) -> Bool {
+    public func isInstalled(helper: String, answers: Bool = false) -> Bool {
         guard let existing = try? read() else { return false }
-        return AgentHooks.isInstalled(in: existing.json, helper: helper)
+        return AgentHooks.isInstalled(in: existing.json, helper: helper, answers: answers)
     }
 
     /// Reads, changes, and writes only when that changed something. Just before

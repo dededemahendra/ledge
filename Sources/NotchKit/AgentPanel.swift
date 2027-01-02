@@ -18,10 +18,13 @@ public struct AgentPanelData: Sendable, Equatable {
         public let since: Date?
         /// `ledge://agent/<session id, percent-encoded>`.
         public let url: URL
+        /// The ask Allow and Deny answer; nil for none (2027-01-02).
+        public let ask: Int64?
 
         public init(id: String, kind: Kind, name: String, icon: Data?, detail: String,
-                    isCommand: Bool, since: Date?, url: URL) {
+                    isCommand: Bool, since: Date?, url: URL, ask: Int64? = nil) {
             self.id = id
+            self.ask = ask
             self.kind = kind
             self.name = name
             self.icon = icon

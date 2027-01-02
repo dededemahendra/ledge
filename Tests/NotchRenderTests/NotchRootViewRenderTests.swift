@@ -1094,7 +1094,15 @@ private func batteryExtents(level: Double) -> (drawn: CGFloat, fill: CGFloat, le
         id: "h", kind: .working, name: "A session", icon: nil, detail: "Thinking", isCommand: false,
         since: Date(timeIntervalSince1970: 1_800_000_000), url: URL(string: "ledge://agent/h")!
     )
+    func ask(_ detail: String) -> AgentPanelData.Hero {
+        .init(id: "h", kind: .needsYou, name: "A session", icon: nil, detail: detail, isCommand: true,
+              since: Date(timeIntervalSince1970: 1_800_000_000), url: URL(string: "ledge://agent/h")!, ask: 7)
+    }
+    let long = "Bash: git log --oneline --decorate --graph --all --since yesterday | head -n 50 > /tmp/a-file-with-a-name.txt"
     let cases: [(String, AgentPanelData)] = [
+        ("an ask", AgentPanelData(hero: ask("Bash: make test"), rows: [])),
+        ("a long ask", AgentPanelData(hero: ask(long), rows: [])),
+        ("a long ask, three rows and more", AgentPanelData(hero: ask(long), rows: (0..<5).map(row))),
         ("hero alone", AgentPanelData(hero: hero, rows: [])),
         ("hero and one row", AgentPanelData(hero: hero, rows: [row(0)])),
         ("hero, three rows and more", AgentPanelData(hero: hero, rows: (0..<5).map(row))),

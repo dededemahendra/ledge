@@ -52,6 +52,15 @@ struct AgentSettings: View {
             Section {
                 moment("Waiting for you",
                        symbol: "hand.raised.fill", \.agentWaiting, .agentWaiting)
+                SettingsRow("Allow or deny from the island",
+                            detail: "Only asks the card can show whole.",
+                            symbol: "checkmark.circle.fill", scene: .agentWaiting, director: director) {
+                    Toggle("Allow or deny from the island", isOn: Binding(
+                        get: { settings.agentAnswers },
+                        set: { settings.agentAnswers = $0 }
+                    ))
+                    .labelsHidden()
+                }
                 moment("Working",
                        symbol: "asterisk", \.agentWorking, .agentWorking)
                 SettingsRow("Working looks like",

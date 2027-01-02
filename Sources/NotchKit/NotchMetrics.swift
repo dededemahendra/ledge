@@ -189,9 +189,11 @@ public struct NotchMetrics: Sendable, Equatable {
     /// The agents card (2026-11-18, user's call: the black under a lone
     /// session's hero was empty room): as wide as the other cards and only as
     /// tall as what it lists — `AgentPanelData.contentHeight` — never taller
-    /// than the standard card.
-    public func agentCard(contentHeight: CGFloat) -> NotchShapeParameters {
-        let content = min(contentHeight, Self.cardContentHeight)
+    /// than the standard card, but for an ask with its buttons (2027-01-02).
+    public static let askCardContentHeight: CGFloat = 210
+
+    public func agentCard(contentHeight: CGFloat, hasAsk: Bool = false) -> NotchShapeParameters {
+        let content = min(contentHeight, hasAsk ? Self.askCardContentHeight : Self.cardContentHeight)
         if isVirtual {
             return pill(width: Self.expandedWidth, height: content + cardTopBand(earsShowing: false), radius: 26)
         }

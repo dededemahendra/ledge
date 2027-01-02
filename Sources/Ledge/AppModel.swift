@@ -561,14 +561,15 @@ final class AppModel {
         var data: AgentPanelData?
         let sessions = agents.sessions.sessions
         if settings.agentsEnabled, !presenter.isLocked, !sessions.isEmpty {
-            let card = AgentPanelRows.card(sessions, now: Date())
+            let card = AgentPanelRows.card(sessions, now: Date(), canAnswer: agents.canAnswer)
             if card.hero != nil || !card.rows.isEmpty {
                 data = AgentPanelData(
                     hero: card.hero.map { hero in
                         AgentPanelData.Hero(
                             id: hero.id, kind: Self.agentHeroKind(hero.kind), name: hero.name,
                             icon: hero.host.flatMap(agentIcon(for:)), detail: hero.detail,
-                            isCommand: hero.isCommand, since: hero.since, url: agentURL(hero.id)
+                            isCommand: hero.isCommand, since: hero.since, url: agentURL(hero.id),
+                            ask: hero.ask
                         )
                     },
                     rows: card.rows.map { row in
@@ -1231,7 +1232,13 @@ final class AppModel {
         // here: Repair does that. After hooks that would not come out,
         // switching on again sets everything up as usual (2026-10-23).
         if settings.agentsEnabled {
-            if agents.status == .off || agents.hooksLeftBehind { agents.enable() }
+            // Answering from the island changes the permission hook (2027-01-02).
+            let answersChanged = agents.answers != settings.agentAnswers
+            agents.answers = settings.agentAnswers
+            if agents.status == .off || agents.hooksLeftBehind || answersChanged {
+                if answersChanged { agents.releaseAsks() }
+                agents.enable()
+            }
         } else if agents.status != .off, !agents.hooksLeftBehind {
             agents.disable()
             agentRunShown = nil
@@ -1980,6 +1987,9 @@ final class AppModel {
         case .openSource:           openSourceApp()
         case .toggleFavorite:       favorites.toggle()
         case .toggleMute:           call.toggleMute()
+        case .answerAgent(let session, let ask, let allow):
+            guard !presenter.isLocked else { return }
+            agents.answer(session: session, ask: ask, allow ? .allow : .deny)
         case .hideCallApp:
             // The next refresh hands over to another app on the mic or ends
             // the call quietly, and the service undoes Ledge's mute.

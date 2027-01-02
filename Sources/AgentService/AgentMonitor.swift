@@ -53,6 +53,17 @@ public final class AgentMonitor {
         onLine: { [weak self] session, line in self?.transcriptLine(session: session, line: line) })
     private var lastHeard: Date?
     private var isEnabled = false
+    /// Permission asks whose helper is waiting for the island's answer (2027-01-02).
+    private struct OpenAsk {
+        let message: AgentMessage
+        let reply: AgentReply
+        let since: Date
+    }
+    /// An ask this new may have slid under a click meant for the one before it.
+    static let settling: TimeInterval = 0.5
+    private var asks: [OpenAsk] = []
+    /// Whether the island may answer. Changing it takes effect at `enable()`.
+    public var answers = false
 
     public init(paths: AgentPaths = .live, host: AgentHostLookup = .live, listens: Bool = true) {
         self.paths = paths
@@ -80,13 +91,13 @@ public final class AgentMonitor {
             return
         }
         do {
-            try settingsFile.install(helper: paths.helper.path)
+            try settingsFile.install(helper: paths.helper.path, answers: answers)
         } catch {
             fail(Self.describe(error))
             return
         }
         // Another program may have written the file over Ledge's change.
-        guard settingsFile.isInstalled(helper: paths.helper.path) else {
+        guard settingsFile.isInstalled(helper: paths.helper.path, answers: answers) else {
             fail("Can't install Ledge's hooks: settings.json didn't keep them")
             return
         }
@@ -143,9 +154,70 @@ public final class AgentMonitor {
         receive(message, facts: host.facts(for: message.pids), now: now)
     }
 
+    // MARK: - Answering (2027-01-02)
+
+    /// A line whose helper may be waiting. True keeps it waiting: the ask is
+    /// one the card can show whole, and its session now waits on it.
+    func hold(_ line: Data, reply: AgentReply, now: Date = Date()) -> Bool {
+        guard answers, let message = try? JSONDecoder().decode(AgentMessage.self, from: line),
+              let ask = message.ask, AgentAsk.isPlain(ask),
+              sessions.sessions.contains(where: { $0.id == message.session && $0.askID == message.stamp && $0.ask != nil })
+        else { return false }
+        asks.append(OpenAsk(message: message, reply: reply, since: now))
+        reply.onClose = { [weak self] in self?.askClosed(session: message.session, stamp: message.stamp) }
+        onChange?()
+        return true
+    }
+
+    /// Whether `session`'s ask can be answered from the island now.
+    public func canAnswer(_ session: AgentSession) -> Bool {
+        guard let id = session.askID, session.ask != nil else { return false }
+        return asks.contains { $0.message.session == session.id && $0.message.stamp == id }
+    }
+
+    /// Answers exactly the ask the card showed: one that has gone meanwhile,
+    /// or given way to another, gets nothing.
+    public func answer(session: String, ask: Int64, _ decision: AgentDecision, now: Date = Date()) {
+        guard let i = asks.firstIndex(where: { $0.message.session == session && $0.message.stamp == ask }),
+              now.timeIntervalSince(asks[i].since) >= Self.settling else { return }
+        let open = asks.remove(at: i)
+        open.reply.send(decision.rawValue)
+        sessions.answered(session: session, next: asks.last { $0.message.session == session }?.message, now: now)
+        Self.log.info("answered an ask from the island")
+        onChange?()
+    }
+
+    /// Lets go of every waiting helper: the terminal's dialog answers.
+    public func releaseAsks() {
+        let open = asks
+        asks = []
+        for ask in open { ask.reply.release() }
+    }
+
+    /// The helper went away: answered in the terminal, or the session ended.
+    private func askClosed(session: String, stamp: Int64) {
+        asks.removeAll { $0.message.session == session && $0.message.stamp == stamp }
+        onChange?()
+    }
+
+    /// Asks the session has moved past: the same agent went on, or it no longer waits.
+    private func settleAsks(after message: AgentMessage? = nil) {
+        let waiting = Set(sessions.sessions.filter { if case .waiting = $0.state { true } else { false } }.map(\.id))
+        let done = asks.filter { open in
+            if !waiting.contains(open.message.session) { return true }
+            guard let message, message.session == open.message.session, message.agent == open.message.agent else { return false }
+            return message.stamp > open.message.stamp && message.event != "Notification"
+                && message.event != "PermissionRequest"
+        }
+        guard !done.isEmpty else { return }
+        asks.removeAll { open in done.contains { $0.reply === open.reply } }
+        for open in done { open.reply.release() }
+    }
+
     /// The probe's way in: a message with made-up facts.
     public func receive(_ message: AgentMessage, facts: AgentFacts, now: Date = Date()) {
         let moment = sessions.apply(message, facts: facts, now: now)
+        settleAsks(after: message)
         syncWatchers()
         lastHeard = now
         if isEnabled, case .ready = status { status = .ready(lastHeard: now) }
@@ -158,6 +230,7 @@ public final class AgentMonitor {
         let before = sessions
         sessions.forget(now: now)
         guard sessions != before else { return }
+        settleAsks()
         syncWatchers()
         onChange?()
     }
@@ -217,15 +290,19 @@ public final class AgentMonitor {
     private func startListening() throws(AgentListener.Failure) {
         if listener?.isListening == true, FileManager.default.fileExists(atPath: paths.socket.path) { return }
         listener?.stop()
-        let listener = AgentListener(url: paths.socket) { [weak self] line in
+        let listener = AgentListener(url: paths.socket, onAsk: { [weak self] line, reply in
+            guard let self, self.isEnabled else { return false }
+            return self.hold(line, reply: reply)
+        }, onLine: { [weak self] line in
             guard let self, self.isEnabled else { return }
             self.receive(line)
-        }
+        })
         try listener.start()
         self.listener = listener
     }
 
     private func stopListening() {
+        releaseAsks()
         listener?.stop()
         listener = nil
         watchers.stopAll()
@@ -237,6 +314,7 @@ public final class AgentMonitor {
 
     private func processExited(_ pid: Int32) {
         sessions.processExited(pid)
+        settleAsks()
         syncWatchers()
         Self.log.debug("a claude process exited")
         onChange?()
@@ -245,6 +323,7 @@ public final class AgentMonitor {
     private func transcriptLine(session: String, line: Data) {
         guard AgentTranscript.isInterrupt(line) else { return }
         sessions.interrupt(session: session, now: Date())
+        settleAsks()
         syncWatchers()
         Self.log.debug("an interrupt was seen")
         onChange?()

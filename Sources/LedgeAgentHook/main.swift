@@ -22,10 +22,22 @@ if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "command" {
     exit(0)
 }
 
+// The permission hook's mode (2027-01-02): Ledge may answer, so the helper
+// stays on the line. Claude shows its own dialog meanwhile, and whichever is
+// answered first counts. No answer prints nothing, which decides nothing.
+let asks = CommandLine.arguments.count > 1 && CommandLine.arguments[1] == "ask"
+
 let input = FileHandle.standardInput.readDataToEndOfFile()
 if let message = AgentTrim.message(hookJSON: input, environment: ProcessInfo.processInfo.environment,
-                                   stamp: stamp, pids: AgentProcess.parentChain(from: me)),
+                                   stamp: stamp, pids: AgentProcess.parentChain(from: me), asks: asks),
    let line = AgentTrim.line(message) {
-    _ = AgentSocket.send(line, to: AgentSocket.socketURL(), timeout: 0.5)
+    if message.ask != nil {
+        let parent = getppid()
+        let answer = AgentSocket.ask(line, of: AgentSocket.socketURL(), timeout: 0.5, patience: AgentAsk.patience,
+                                     isWanted: { getppid() == parent })
+        if let decision = answer.flatMap(AgentDecision.init(rawValue:)) { print(decision.hookOutput) }
+    } else {
+        _ = AgentSocket.send(line, to: AgentSocket.socketURL(), timeout: 0.5)
+    }
 }
 exit(0)

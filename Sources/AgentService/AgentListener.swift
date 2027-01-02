@@ -2,6 +2,23 @@ import Foundation
 import Darwin
 import AgentWire
 
+/// A connection kept open for an answer (2027-01-02): one line back, or none.
+@MainActor
+public final class AgentReply {
+    /// The other end went away before an answer.
+    public var onClose: (() -> Void)?
+    fileprivate var finish: ((Data?) -> Void)?
+    public init() {}
+    public func send(_ text: String) { end(Data((text + "\n").utf8)) }
+    public func release() { end(nil) }
+    private func end(_ data: Data?) {
+        onClose = nil
+        let finish = finish
+        self.finish = nil
+        finish?(data)
+    }
+}
+
 /// The socket server (2026-10-23): one line per connection, at most 8 KB,
 /// delivered on newline or EOF. Everything runs on the main queue.
 @MainActor
@@ -38,14 +55,20 @@ public final class AgentListener {
 
     private let url: URL
     private let onLine: (Data) -> Void
+    /// Given a line and a way to answer it, true to keep the connection open
+    /// for that. Asked after `onLine`, which gets every line.
+    private let onAsk: ((Data, AgentReply) -> Bool)?
+    static let maxHeld = 16
+    private var held: [Int32: (connection: Connection, reply: AgentReply)] = [:]
     private var listenFD: Int32 = -1
     /// The socket file this listener bound, so stopping never removes another's.
     private var bound: (device: dev_t, inode: ino_t)?
     private var acceptSource: DispatchSourceRead?
     private var connections: [Int32: Connection] = [:]
 
-    public init(url: URL, onLine: @escaping (Data) -> Void) {
+    public init(url: URL, onAsk: ((Data, AgentReply) -> Bool)? = nil, onLine: @escaping (Data) -> Void) {
         self.url = url
+        self.onAsk = onAsk
         self.onLine = onLine
     }
 
@@ -107,6 +130,7 @@ public final class AgentListener {
         acceptSource = nil
         for connection in connections.values { drop(connection) }
         connections.removeAll()
+        for item in held.values { item.reply.release() }
         if listenFD >= 0 {
             listenFD = -1
             unlinkIfOurs()
@@ -193,6 +217,7 @@ public final class AgentListener {
     }
 
     private func read(_ connection: Connection) {
+        if held[connection.fd]?.connection === connection { return watch(connection) }
         var chunk = [UInt8](repeating: 0, count: 2048)
         while connections[connection.fd] === connection {
             let n = Darwin.read(connection.fd, &chunk, chunk.count)
@@ -223,8 +248,43 @@ public final class AgentListener {
         guard connections[connection.fd] === connection else { return }
         connections[connection.fd] = nil
         let line = connection.buffer
-        drop(connection)
-        if deliver, !line.isEmpty, line.count <= Self.maxLine { onLine(line) }
+        guard deliver, !line.isEmpty, line.count <= Self.maxLine else { return drop(connection) }
+        guard let onAsk, held.count < Self.maxHeld else {
+            drop(connection)
+            return onLine(line)
+        }
+        let reply = AgentReply()
+        hold(connection, reply)
+        onLine(line)
+        if !onAsk(line, reply) { reply.release() }
+    }
+
+    private func hold(_ connection: Connection, _ reply: AgentReply) {
+        connection.timer?.cancel()
+        connection.timer = nil
+        held[connection.fd] = (connection, reply)
+        reply.finish = { [weak self] data in
+            guard let self, self.held[connection.fd]?.connection === connection else { return }
+            self.held[connection.fd] = nil
+            // A few bytes into an empty socket buffer: they fit, or the other end is gone.
+            if let data { _ = data.withUnsafeBytes { Darwin.write(connection.fd, $0.baseAddress!, $0.count) } }
+            self.drop(connection)
+        }
+    }
+
+    /// A held connection has nothing more to say: readable means it closed.
+    private func watch(_ connection: Connection) {
+        var chunk = [UInt8](repeating: 0, count: 256)
+        while true {
+            let n = Darwin.read(connection.fd, &chunk, chunk.count)
+            if n > 0 { continue }
+            if n < 0, errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR { return }
+            guard let reply = held[connection.fd]?.reply else { return }
+            let gone = reply.onClose
+            reply.release()
+            gone?()
+            return
+        }
     }
 
     private func drop(_ connection: Connection) {

@@ -13,6 +13,8 @@ public struct AgentHero: Sendable, Equatable {
     public let isCommand: Bool
     /// needsYou: waiting since; working: turn start; failed: nil.
     public let since: Date?
+    /// The permission ask to answer, when the detail shows all of it (2027-01-02).
+    public var ask: Int64?
 }
 
 /// One of the other sessions on the card.
@@ -45,8 +47,9 @@ public enum AgentPanelRows {
     /// idle ones (2026-10-23). With no hero there is nothing waiting,
     /// recently failed, or working — idle and finished sessions sitting
     /// there are not activity, so nothing is shown at all (2026-10-26).
-    public static func card(_ sessions: [AgentSession], now: Date) -> AgentCard {
-        guard let hero = pickHero(sessions, now: now) else {
+    public static func card(_ sessions: [AgentSession], now: Date,
+                            canAnswer: (AgentSession) -> Bool = { _ in false }) -> AgentCard {
+        guard let hero = pickHero(sessions, now: now, canAnswer: canAnswer) else {
             return AgentCard(hero: nil, rows: [])
         }
         let live = sessions.contains {
@@ -84,12 +87,19 @@ public enum AgentPanelRows {
         }
     }
 
-    private static func pickHero(_ sessions: [AgentSession], now: Date) -> AgentHero? {
+    private static func pickHero(_ sessions: [AgentSession], now: Date, canAnswer: (AgentSession) -> Bool) -> AgentHero? {
         let waiting = sessions.filter { if case .waiting = $0.state { true } else { false } }
         if let s = waiting.min(by: { $0.stateSince < $1.stateSince }), case .waiting(let w) = s.state {
             let text = AgentNotice.detail(w)
             var isCommand = false
             if case .permission(let what) = w, what.hasPrefix("Bash: ") { isCommand = true }
+            if case .permission(let what) = w, let ask = s.ask, let id = s.askID, canAnswer(s) {
+                // All of the ask, where the summary may have cut it: "Bash: make test".
+                let tool = what.components(separatedBy: ": ").first ?? what
+                return AgentHero(id: s.id, name: s.name, host: s.host, kind: .needsYou,
+                                 detail: "\(tool): \(AgentNotice.shortened(ask))",
+                                 isCommand: isCommand, since: s.stateSince, ask: id)
+            }
             return AgentHero(id: s.id, name: s.name, host: s.host, kind: .needsYou, detail: text,
                              isCommand: isCommand, since: s.stateSince)
         }

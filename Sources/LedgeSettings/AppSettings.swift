@@ -37,6 +37,7 @@ public final class AppSettings {
         public static let agentFinished = "agentFinished"
         public static let agentWorking = "agentWorking"
         public static let agentFailed = "agentFailed"
+        public static let agentAnswers = "agentAnswers"
         public static let showsLongCommands = "showsLongCommands"
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
@@ -126,6 +127,9 @@ public final class AppSettings {
     public var agentFinished: Bool { didSet { save(agentFinished, Key.agentFinished) } }
     public var agentWorking: Bool { didSet { save(agentWorking, Key.agentWorking) } }
     public var agentFailed: Bool { didSet { save(agentFailed, Key.agentFailed) } }
+    /// Allow and Deny on the agents card (2027-01-02): the permission hook
+    /// waits for the island's answer, beside Claude's own dialog.
+    public var agentAnswers: Bool { didSet { save(agentAnswers, Key.agentAnswers) } }
     /// Long terminal commands on the island (2026-10-23): off until the user
     /// switches it on, which puts Ledge's block into `~/.zshrc`.
     public var showsLongCommands: Bool { didSet { save(showsLongCommands, Key.showsLongCommands) } }
@@ -176,6 +180,7 @@ public final class AppSettings {
         agentFinished = defaults.object(forKey: Key.agentFinished) as? Bool ?? true
         agentWorking = defaults.object(forKey: Key.agentWorking) as? Bool ?? true
         agentFailed = defaults.object(forKey: Key.agentFailed) as? Bool ?? true
+        agentAnswers = defaults.object(forKey: Key.agentAnswers) as? Bool ?? true
         showsLongCommands = defaults.object(forKey: Key.showsLongCommands) as? Bool ?? false
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
