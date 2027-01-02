@@ -79,14 +79,40 @@ public actor GitHubClient {
         ))
     }
 
+    /// Whether GitHub took it (2027-01-02). Never retried: a click asks once.
+    public func perform(_ action: GitHubAction, now: Date) async -> Bool {
+        switch action {
+        case .merge(let pr, let head, let method):
+            guard case .success(let data) = await post(GitHubQuery.mergeText, variables: ["id": pr, "head": head, "method": method], now: now)
+            else { return false }
+            return GitHubQuery.decodeMerge(data)
+        case .rerun(let repo, let runs):
+            var started = false
+            for run in runs {
+                var request = URLRequest(url: Self.api.appending(path: "repos/\(repo)/actions/runs/\(run)/rerun-failed-jobs"), timeoutInterval: 15)
+                request.httpMethod = "POST"
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+                request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+                request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+                if let (_, response) = try? await fetch(request), (response as? HTTPURLResponse)?.statusCode == 201 { started = true }
+            }
+            return started
+        }
+    }
+
     private func post(_ query: String, ids: [String]?, now: Date) async -> Result<Data, Failure> {
+        await post(query, variables: ids.map { ["ids": $0] }, now: now)
+    }
+
+    private func post(_ query: String, variables: [String: Any]?, now: Date) async -> Result<Data, Failure> {
         var request = URLRequest(url: Self.api.appending(path: "graphql"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpMethod = "POST"
         request.setValue("bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var body: [String: Any] = ["query": query]
-        if let ids { body["variables"] = ["ids": ids] }
+        if let variables { body["variables"] = variables }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, response) = try? await fetch(request), let http = response as? HTTPURLResponse else {
             return .failure(.unavailable)

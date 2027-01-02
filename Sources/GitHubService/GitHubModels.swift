@@ -20,15 +20,18 @@ public struct GitHubChecks: Sendable, Equatable {
     /// The first failing check, by name, and where it is.
     public let failedName: String?
     public let failedURL: URL?
+    /// Where every failing check is (2027-01-02), for running them again.
+    public let failedURLs: [URL]
     /// Every check, finished first: passed, failed, then still going (2026-10-22).
     public let segments: [CheckSegment]
 
     public init(state: CheckState, startedAt: Date? = nil, failedName: String? = nil, failedURL: URL? = nil,
-                segments: [CheckSegment] = []) {
+                failedURLs: [URL] = [], segments: [CheckSegment] = []) {
         self.state = state
         self.startedAt = startedAt
         self.failedName = failedName
         self.failedURL = failedURL
+        self.failedURLs = failedURLs
         self.segments = segments
     }
 }
@@ -93,11 +96,22 @@ public struct GitHubPR: Sendable, Equatable, Identifiable {
     /// The last ten, oldest first.
     public let reviews: [GitHubReview]
     public let comments: [GitHubComment]
+    /// "owner/ledge" (2027-01-02).
+    public let fullName: String
+    /// GitHub says nothing stands in the way: no conflict, no missing review
+    /// or check, not a draft.
+    public let isReadyToMerge: Bool
+    /// "SQUASH": how the repository merges by default.
+    public let mergeMethod: String?
 
     public init(id: String, number: Int, title: String, url: URL, repo: String, author: String? = nil,
                 authorAvatarURL: URL? = nil,
                 headSHA: String? = nil, checks: GitHubChecks? = nil,
-                reviews: [GitHubReview] = [], comments: [GitHubComment] = []) {
+                reviews: [GitHubReview] = [], comments: [GitHubComment] = [],
+                fullName: String = "", isReadyToMerge: Bool = false, mergeMethod: String? = nil) {
+        self.fullName = fullName
+        self.isReadyToMerge = isReadyToMerge
+        self.mergeMethod = mergeMethod
         self.id = id
         self.number = number
         self.title = title

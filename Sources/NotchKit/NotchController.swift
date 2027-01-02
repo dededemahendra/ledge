@@ -150,6 +150,8 @@ public enum NotchIntent: Sendable, Equatable {
     case hideCallApp
     /// The agents card's Allow or Deny (2027-01-02), for exactly the ask it showed.
     case answerAgent(session: String, ask: Int64, allow: Bool)
+    /// The GitHub card's button (2027-01-02), for the item it showed.
+    case githubAction(hero: String)
 }
 
 /// One entry of the panel's output picker. A pure value like

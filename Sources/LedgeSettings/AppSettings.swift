@@ -32,6 +32,7 @@ public final class AppSettings {
         public static let githubReviews = "githubReviews"
         public static let githubMerges = "githubMerges"
         public static let githubReviewRequests = "githubReviewRequests"
+        public static let githubActions = "githubActions"
         public static let githubMyRuns = "githubMyRuns"
         public static let agentsEnabled = "agentsEnabled"
         public static let agentWaiting = "agentWaiting"
@@ -131,6 +132,9 @@ public final class AppSettings {
     public var githubReviews: Bool { didSet { save(githubReviews, Key.githubReviews) } }
     public var githubMerges: Bool { didSet { save(githubMerges, Key.githubMerges) } }
     public var githubReviewRequests: Bool { didSet { save(githubReviewRequests, Key.githubReviewRequests) } }
+    /// The card's Re-run and Merge (2027-01-02): off until the user wants Ledge
+    /// to change anything on GitHub.
+    public var githubActions: Bool { didSet { save(githubActions, Key.githubActions) } }
     public var githubMyRuns: Bool { didSet { save(githubMyRuns, Key.githubMyRuns) } }
     /// Claude Code sessions on the island (2026-10-23): off until the user
     /// switches it on, which puts Ledge's hooks into Claude's settings.
@@ -208,6 +212,7 @@ public final class AppSettings {
         githubReviews = defaults.object(forKey: Key.githubReviews) as? Bool ?? true
         githubMerges = defaults.object(forKey: Key.githubMerges) as? Bool ?? true
         githubReviewRequests = defaults.object(forKey: Key.githubReviewRequests) as? Bool ?? true
+        githubActions = defaults.object(forKey: Key.githubActions) as? Bool ?? false
         githubMyRuns = defaults.object(forKey: Key.githubMyRuns) as? Bool ?? true
         agentsEnabled = defaults.object(forKey: Key.agentsEnabled) as? Bool ?? false
         agentWaiting = defaults.object(forKey: Key.agentWaiting) as? Bool ?? true

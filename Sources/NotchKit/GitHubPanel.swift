@@ -31,7 +31,16 @@ public struct GitHubPanelData: Sendable, Equatable {
     /// What is most worth watching, drawn as a card above the rows
     /// (2026-10-22).
     public struct Hero: Sendable, Equatable {
-        public enum Kind: Sendable, Equatable { case running, failed, review }
+        public enum Kind: Sendable, Equatable { case running, failed, review, ready }
+        /// Its one button (2027-01-02): what it says, and whether it takes a click.
+        public struct Action: Sendable, Equatable {
+            public let title: String
+            public let isEnabled: Bool
+            public init(title: String, isEnabled: Bool = true) {
+                self.title = title
+                self.isEnabled = isEnabled
+            }
+        }
         public let id: String
         public let kind: Kind
         public let tag: String
@@ -43,9 +52,11 @@ public struct GitHubPanelData: Sendable, Equatable {
         /// Who asks, for a review request.
         public let avatar: Data?
         public let url: URL
+        public let action: Action?
 
         public init(id: String, kind: Kind, tag: String, title: String, detail: String,
-                    segments: [IslandCheck], since: Date?, avatar: Data?, url: URL) {
+                    segments: [IslandCheck], since: Date?, avatar: Data?, url: URL, action: Action? = nil) {
+            self.action = action
             self.id = id
             self.kind = kind
             self.tag = tag

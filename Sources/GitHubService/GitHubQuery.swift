@@ -23,8 +23,8 @@ enum GitHubQuery {
     }
     # Up to 100 checks a commit (2026-10-22): past 30, the ring and the bar undercounted.
     fragment pr on PullRequest {
-      id number title url
-      repository { name }
+      id number title url mergeStateStatus
+      repository { name nameWithOwner viewerDefaultMergeMethod }
       author { login avatarUrl(size: 64) }
       commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { nodes {
         __typename
@@ -48,6 +48,24 @@ enum GitHubQuery {
       }
     }
     """
+
+    /// Refused by GitHub if anything was pushed since (2027-01-02).
+    static let mergeText = """
+    mutation($id: ID!, $head: GitObjectID!, $method: PullRequestMergeMethod!) {
+      mergePullRequest(input: {pullRequestId: $id, expectedHeadOid: $head, mergeMethod: $method}) { pullRequest { merged } }
+    }
+    """
+
+    /// A refused mutation is a 200 with errors.
+    static func decodeMerge(_ data: Data) -> Bool {
+        struct Wire: Decodable {
+            struct Body: Decodable { let mergePullRequest: Merge? }
+            struct Merge: Decodable { let pullRequest: PR? }
+            struct PR: Decodable { let merged: Bool? }
+            let data: Body?
+        }
+        return (try? JSONDecoder().decode(Wire.self, from: data))?.data?.mergePullRequest?.pullRequest?.merged == true
+    }
 
     struct Pushed: Sendable, Equatable {
         let fullName: String
@@ -129,7 +147,7 @@ enum GitHubQuery {
             if context.__typename == "CheckRun" { return context.status == "COMPLETED" ? nil : date(context.startedAt) }
             return context.state == "PENDING" || context.state == "EXPECTED" ? date(context.createdAt) : nil
         }
-        let failing = contexts.first { context in
+        let failing = contexts.filter { context in
             context.__typename == "CheckRun"
                 ? ["FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "CANCELLED", "ACTION_REQUIRED"].contains(context.conclusion ?? "")
                 : ["FAILURE", "ERROR"].contains(context.state ?? "")
@@ -154,8 +172,9 @@ enum GitHubQuery {
         return GitHubChecks(
             state: state,
             startedAt: going.min(),
-            failedName: failing.flatMap { $0.name ?? $0.context },
-            failedURL: failing.flatMap { ($0.detailsUrl ?? $0.targetUrl).flatMap(URL.init(string:)) },
+            failedName: failing.first.flatMap { $0.name ?? $0.context },
+            failedURL: failing.first.flatMap { ($0.detailsUrl ?? $0.targetUrl).flatMap(URL.init(string:)) },
+            failedURLs: failing.compactMap { ($0.detailsUrl ?? $0.targetUrl).flatMap(URL.init(string:)) },
             segments: segments.filter { $0 == .passed } + segments.filter { $0 == .failed } + segments.filter { $0 == .running }
         )
     }
@@ -173,7 +192,7 @@ enum GitHubQuery {
         struct Search: Decodable { let issueCount: Int?; let nodes: [PR?]? }
         struct Nodes<T: Decodable>: Decodable { let nodes: [T?]? }
         struct Login: Decodable { let login: String?; let avatarUrl: String? }
-        struct Named: Decodable { let name: String? }
+        struct Named: Decodable { let name: String?; let nameWithOwner: String?; let viewerDefaultMergeMethod: String? }
         struct CommitNode: Decodable { let commit: Commit? }
         struct Commit: Decodable { let oid: String?; let statusCheckRollup: Rollup? }
         struct Rollup: Decodable { let state: String?; let contexts: Nodes<Context>? }
@@ -186,7 +205,7 @@ enum GitHubQuery {
         struct Comment: Decodable { let id: String?; let createdAt: String?; let url: String?; let author: Login? }
 
         struct PR: Decodable {
-            let id: String?, number: Int?, title: String?, url: String?
+            let id: String?, number: Int?, title: String?, url: String?, mergeStateStatus: String?
             let repository: Named?
             let author: Login?
             let commits: Nodes<CommitNode>?
@@ -219,7 +238,10 @@ enum GitHubQuery {
                         return GitHubComment(id: id, author: comment.author?.login ?? "ghost",
                                              at: GitHubQuery.date(comment.createdAt), url: comment.url.flatMap(URL.init(string:)),
                                              avatarURL: comment.author?.avatarUrl.flatMap(URL.init(string:)))
-                    }
+                    },
+                    fullName: repository?.nameWithOwner ?? "",
+                    isReadyToMerge: mergeStateStatus == "CLEAN" || mergeStateStatus == "HAS_HOOKS",
+                    mergeMethod: repository?.viewerDefaultMergeMethod
                 )
             }
         }

@@ -80,6 +80,11 @@ struct GitHubSettings: View {
                        symbol: "bubble.left.fill", \.githubReviews, .githubReviews)
                 moment("Merges and closes",
                        symbol: "arrow.triangle.merge", \.githubMerges, .githubMerges)
+                SettingsRow("Re-run and merge from the card", detail: "Your login needs write access.", symbol: "arrow.clockwise") {
+                    Toggle("Re-run and merge from the card",
+                           isOn: Binding(get: { settings.githubActions }, set: { settings.githubActions = $0 }))
+                        .labelsHidden()
+                }
             } header: {
                 Text("Your pull requests")
             }

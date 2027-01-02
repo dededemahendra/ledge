@@ -136,6 +136,24 @@ struct GitHubPanelView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ListRowButtonStyle(reduceMotion: reduceMotion))
+        // Where a running one has its clock (2027-01-02): no taller for it.
+        .overlay(alignment: .topTrailing) {
+            if let action = hero.action {
+                Button {
+                    emit(.githubAction(hero: hero.id))
+                } label: {
+                    Text(action.title)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(contentColor.opacity(action.isEnabled ? 1 : 0.5))
+                        .padding(.horizontal, 10)
+                        .frame(height: 20)
+                        .background(Capsule().fill(contentColor.opacity(0.15)))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(ListRowButtonStyle(reduceMotion: reduceMotion))
+                .disabled(!action.isEnabled)
+            }
+        }
     }
 
     private func accent(_ kind: GitHubPanelData.Hero.Kind) -> Color {
@@ -143,6 +161,7 @@ struct GitHubPanelView: View {
         case .running: GitHubColors.running
         case .failed: GitHubColors.failed
         case .review: GitHubColors.review
+        case .ready: GitHubColors.passed
         }
     }
 

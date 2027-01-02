@@ -1100,15 +1100,18 @@ final class AppModel {
     /// The panel's list, or none: not connected, nothing to list, or locked.
     private func publishGitHubPanel() {
         var data: GitHubPanelData?
+        githubHero = nil
         if !presenter.isLocked, let snapshot = githubSnapshot {
-            let list = GitHubPanelRows.make(snapshot)
+            let list = GitHubPanelRows.make(snapshot, actions: settings.githubActions && githubProbeSnapshot == nil)
+            githubHero = list.hero
             if list.hero != nil || !list.rows.isEmpty {
                 data = GitHubPanelData(
                     hero: list.hero.map { hero in
                         GitHubPanelData.Hero(
                             id: hero.id, kind: Self.heroKind(hero.kind), tag: hero.tag, title: hero.title,
                             detail: hero.detail, segments: hero.segments.map(Self.heroSegment), since: hero.startedAt,
-                            avatar: hero.avatarURL.flatMap { githubAvatarImages[$0] }, url: hero.url
+                            avatar: hero.avatarURL.flatMap { githubAvatarImages[$0] }, url: hero.url,
+                            action: githubActionLabel(hero)
                         )
                     },
                     rows: list.rows.map { GitHubPanelData.Row(id: $0.id, mark: Self.panelMark($0.mark), title: $0.title, repo: $0.repo, url: $0.url) },
@@ -1137,6 +1140,61 @@ final class AppModel {
         case .running: .running
         case .failed:  .failed
         case .review:  .review
+        case .ready:   .ready
+        }
+    }
+
+    // MARK: Re-run and merge (2027-01-02)
+
+    private enum GitHubActionPhase { case sure, going, refused }
+    private var githubHero: GitHubHero?
+    private var githubActing: (action: GitHubAction, phase: GitHubActionPhase, since: Date)?
+    private var githubActingTask: Task<Void, Never>?
+
+    private func githubActionLabel(_ hero: GitHubHero) -> GitHubPanelData.Hero.Action? {
+        guard let action = hero.action else { return nil }
+        let phase = githubActing?.action == action ? githubActing?.phase : nil
+        switch (action, phase) {
+        case (_, .refused?):     return .init(title: "GitHub said no", isEnabled: false)
+        case (.rerun, .going?):  return .init(title: "Re-running", isEnabled: false)
+        case (.merge, .going?):  return .init(title: "Merging", isEnabled: false)
+        case (.merge, .sure?):   return .init(title: "Merge now?")
+        case (.rerun, _):        return .init(title: "Re-run")
+        case (.merge, _):        return .init(title: "Merge")
+        }
+    }
+
+    /// Re-run at once; a merge can't be taken back, so it asks for a second
+    /// click, and not the second half of a double one.
+    private func handleGitHubAction(hero id: String) {
+        guard settings.githubActions, !presenter.isLocked, let hero = githubHero, hero.id == id, let action = hero.action else { return }
+        let acting = githubActing?.action == action ? githubActing : nil
+        if case .merge = action {
+            guard let acting, acting.phase == .sure else {
+                if acting == nil { setGitHubActing(action, .sure, for: 4) }
+                return
+            }
+            guard Date().timeIntervalSince(acting.since) > NSEvent.doubleClickInterval else { return }
+        } else if acting != nil {
+            return
+        }
+        // Long enough for the next round to show what came of it.
+        setGitHubActing(action, .going, for: 30)
+        Task { @MainActor [weak self] in
+            guard let self, await !self.github.perform(action), self.githubActing?.action == action else { return }
+            self.setGitHubActing(action, .refused, for: 4)
+        }
+    }
+
+    private func setGitHubActing(_ action: GitHubAction, _ phase: GitHubActionPhase, for seconds: Double) {
+        githubActing = (action, phase, Date())
+        publishGitHubPanel()
+        githubActingTask?.cancel()
+        githubActingTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.githubActing = nil
+            self?.publishGitHubPanel()
         }
     }
 
@@ -1314,6 +1372,7 @@ final class AppModel {
     private func applySettings() {
         hud.setSuppressStockOSD(settings.showsVolumeBrightness)
         device.setWatchesBatteries(settings.showsLowPeripherals)
+        publishGitHubPanel()
         shortcuts.set(settings.isRecordingShortcut ? [:] : settings.shortcuts)
         reconsiderAudioLevels()
         presenter.controller.showsCreature = settings.showsCreature
@@ -2150,6 +2209,7 @@ final class AppModel {
         case .answerAgent(let session, let ask, let allow):
             guard !presenter.isLocked else { return }
             agents.answer(session: session, ask: ask, allow ? .allow : .deny)
+        case .githubAction(let hero): handleGitHubAction(hero: hero)
         case .hideCallApp:
             // The next refresh hands over to another app on the mic or ends
             // the call quietly, and the service undoes Ledge's mute.

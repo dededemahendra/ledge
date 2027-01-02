@@ -77,6 +77,17 @@ public final class GitHubMonitor {
         restart()
     }
 
+    /// Does it with the login in use (2027-01-02), then looks again once GitHub
+    /// has had a moment to take it in.
+    public func perform(_ action: GitHubAction) async -> Bool {
+        guard let client, status != .signInAgain, await client.perform(action, now: now()) else { return false }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.checkNow()
+        }
+        return true
+    }
+
     func prepare(_ client: GitHubClient) {
         stop()
         self.client = client
