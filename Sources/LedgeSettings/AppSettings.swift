@@ -45,6 +45,9 @@ public final class AppSettings {
         public static let showsScriptProgress = "showsScriptProgress"
         public static let showsDownloads = "showsDownloads"
         public static let showsLyrics = "showsLyrics"
+        public static let showsLyricsOnCard = "showsLyricsOnCard"
+        public static let showsFloatingLyrics = "showsFloatingLyrics"
+        public static let floatingLyricsCenter = "floatingLyricsCenter"
         public static let showsAudioVisualizer = "showsAudioVisualizer"
         public static let showsCreature = "showsCreature"
         public static let agentRunningStyle = "agentRunningStyle"
@@ -165,6 +168,12 @@ public final class AppSettings {
     /// The line being sung, under the notch (2027-01-02): off until switched on,
     /// since each song's title and artist go to a public database for it.
     public var showsLyrics: Bool { didSet { save(showsLyrics, Key.showsLyrics) } }
+    /// With lyrics on, the words under the open card's controls too (2027-01-02).
+    public var showsLyricsOnCard: Bool { didSet { save(showsLyricsOnCard, Key.showsLyricsOnCard) } }
+    /// With lyrics on, the words on the screen itself (2027-01-02).
+    public var showsFloatingLyrics: Bool { didSet { save(showsFloatingLyrics, Key.showsFloatingLyrics) } }
+    /// Where the user dragged those to, x then y; nil until they do.
+    public var floatingLyricsCenter: [Double]? { didSet { save(floatingLyricsCenter, Key.floatingLyricsCenter) } }
     /// Bars that move with the sound, in the ear and behind the card
     /// (2026-12-16): off until the user switches it on, which is when macOS
     /// asks to let Ledge hear system audio.
@@ -237,6 +246,9 @@ public final class AppSettings {
         showsScriptProgress = defaults.object(forKey: Key.showsScriptProgress) as? Bool ?? false
         showsDownloads = defaults.object(forKey: Key.showsDownloads) as? Bool ?? true
         showsLyrics = defaults.object(forKey: Key.showsLyrics) as? Bool ?? false
+        showsLyricsOnCard = defaults.object(forKey: Key.showsLyricsOnCard) as? Bool ?? true
+        showsFloatingLyrics = defaults.object(forKey: Key.showsFloatingLyrics) as? Bool ?? false
+        floatingLyricsCenter = defaults.object(forKey: Key.floatingLyricsCenter) as? [Double]
         showsAudioVisualizer = defaults.object(forKey: Key.showsAudioVisualizer) as? Bool ?? false
         showsCreature = defaults.object(forKey: Key.showsCreature) as? Bool ?? false
         agentRunningStyle = (defaults.string(forKey: Key.agentRunningStyle)).flatMap(AgentRunningStyle.init(rawValue:)) ?? .logo

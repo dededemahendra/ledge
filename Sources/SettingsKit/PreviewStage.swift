@@ -54,6 +54,7 @@ public enum PreviewStage {
         c.setMedia(nil)
         c.setActivities([], overflow: 0)
         c.setLyric(nil)
+        c.setLyricLines([])
     }
 
     @discardableResult

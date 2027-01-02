@@ -123,14 +123,18 @@ public struct NotchMetrics: Sendable, Equatable {
     /// One list row of the output picker, and the gap above the list.
     public static let outputRowHeight: CGFloat = 30
     public static let outputListInset: CGFloat = 10
+    /// The words under the controls: about four lines, within the canvas.
+    public static let lyricsHeight: CGFloat = 120
 
     /// The panel, grown downward by the output picker's list (2026-09-29,
     /// user's call: "expand bottom" rather than swap the control row for
     /// chips). Width and corners unchanged; only the height follows the
     /// number of rows, so the spring morphs the card taller in place.
     /// `earsShowing`: only the pill reads it — see `cardTopBand(earsShowing:)`.
-    public func expanded(outputRows: Int, earsShowing: Bool = false) -> NotchShapeParameters {
-        let list = outputRows > 0 ? Self.outputListInset + CGFloat(outputRows) * Self.outputRowHeight : 0
+    /// The song's words (2027-01-02) grow it the same way, in the list's place.
+    public func expanded(outputRows: Int, showsLyrics: Bool = false, earsShowing: Bool = false) -> NotchShapeParameters {
+        let list = outputRows > 0 ? Self.outputListInset + CGFloat(outputRows) * Self.outputRowHeight
+            : showsLyrics ? Self.lyricsHeight : 0
         if isVirtual {
             // The pill's card (2026-10-21): the same content room under a
             // 12 pt top, or a 32 pt one while a blip shows above it.

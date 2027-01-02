@@ -359,7 +359,16 @@ public final class NotchController {
     /// leads and nothing else has something to say there.
     public private(set) var lyric: String?
     public func setLyric(_ line: String?) { lyric = line }
-    private var isLyricShowing: Bool { state == .activity && lyric != nil && isMediaLeading && !isCaptionShowing }
+    /// All of the song's lines, for the open card (2027-01-02); empty for none.
+    public private(set) var lyricLines: [LyricLine] = []
+    public func setLyricLines(_ lines: [LyricLine]) { lyricLines = lines }
+    /// The user's choice to have them there. `AppModel` sets it from the setting.
+    public var showsLyricsOnCard = true
+    /// The card has the words under its controls; the output list takes their place.
+    public var isLyricsPanelShowing: Bool {
+        state == .expanded && panel == .media && media != nil && showsLyricsOnCard && !lyricLines.isEmpty && !isOutputPickerOpen
+    }
+    var isLyricShowing: Bool { state == .activity && lyric != nil && isMediaLeading && !isCaptionShowing }
     /// One width for every line, so the island holds still while they change.
     static let lyricWidth: CGFloat = 320
 
@@ -846,6 +855,7 @@ public final class NotchController {
             if panel == .agents, let agentPanel { return metrics.agentCard(contentHeight: agentPanel.contentHeight, hasAsk: agentPanel.hero?.ask != nil) }
             return metrics.expanded(
                 outputRows: panel == .media && isOutputPickerOpen ? outputs.count : 0,
+                showsLyrics: isLyricsPanelShowing,
                 earsShowing: earsShowAboveCard
             )
         }

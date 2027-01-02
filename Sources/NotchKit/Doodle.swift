@@ -172,6 +172,12 @@ public struct Doodle: Sendable {
             [line([12, 3.4, 12.1, 13.6]),
              line([7.6, 9.6, 12.1, 13.9, 16.5, 9.5]),
              line([3.8, 15.6, 4, 20.4, 20.1, 20.3, 20.2, 15.5])]),
+        "text.below.photo.fill": Doodle(
+            filled: [box(4, 3.4, 20, 12.2, corner: 2)],
+            [line([4, 16.3, 20, 16.2]), line([4.1, 20.2, 14.2, 20.1])]),
+        "dock.rectangle": Doodle(
+            filled: [line([7.4, 15.6, 16.7, 15.5])],
+            [box(2.7, 4.5, 21.3, 19.5, corner: 2.4), line([9.4, 12, 14.7, 11.9])]),
         "quote.bubble.fill": Doodle(
             filled: [line([6.9, 8.2, 17.2, 8.1]), line([7, 11.7, 13.6, 11.6])],
             [box(2.8, 4, 21.2, 16, corner: 3.2),

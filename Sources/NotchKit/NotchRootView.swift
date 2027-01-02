@@ -704,7 +704,13 @@ public struct NotchRootView: View {
             // sharpens it over the spring (the root's `.animation(value:
             // parameters)` is the transaction). Before this the card was
             // simply sliced by the moving clip mask on the way out.
-            if let caption = controller.captionText {
+            if controller.isLyricShowing, let lyric = controller.lyric {
+                // One view for every line: only the words inside change.
+                LyricCaptionView(lyric: lyric, lines: controller.lyricLines, media: controller.media,
+                                 contentColor: contentColor, reduceMotion: controller.reduceMotion)
+                    .frame(width: parameters.width, height: parameters.height - row.height)
+                    .transition(BlurReplaceTransition(configuration: .downUp).combined(with: OffsetTransition(CGSize(width: 0, height: 6))))
+            } else if let caption = controller.captionText {
                 // Song-change or meeting caption (see `NotchController.
                 // caption`): one line under the hole,
                 // fading in over the island's spring and out again when it
@@ -1518,6 +1524,7 @@ public struct NotchRootView: View {
                 displayOnly: controller.isLocked,
                 outputs: controller.outputs,
                 artworkImage: controller.mediaArtworkImage,
+                lyrics: controller.isLyricsPanelShowing ? controller.lyricLines : [],
                 outputPickerOpen: controller.isOutputPickerOpen,
                 toggleOutputs: { controller.setOutputPicker(open: !controller.isOutputPickerOpen) }
             )

@@ -32,10 +32,36 @@ public struct SyncedLyrics: Sendable, Equatable {
         lines = found.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
     }
 
-    /// The line being sung at `position`; nil before the first.
+    /// The line being sung at `position`; nil before the first words and once
+    /// the last are marked over. A short breath keeps the line before it.
     public func line(at position: Double) -> String? {
-        guard let line = lines.last(where: { $0.at <= position }) else { return nil }
-        return line.text.isEmpty ? Self.interlude : line.text
+        func isBlank(_ line: Line) -> Bool { line.text.isEmpty || line.text == Self.interlude }
+        guard let index = lines.lastIndex(where: { $0.at <= position }) else { return nil }
+        guard isBlank(lines[index]) else { return lines[index].text }
+        guard let before = lines[..<index].lastIndex(where: { !isBlank($0) }),
+              let after = lines[index...].firstIndex(where: { !isBlank($0) }) else { return nil }
+        return lines[after].at - lines[before + 1].at < Self.shortestBreak ? lines[before].text : Self.interlude
+    }
+
+    /// How long a stretch without words must be to be shown as one.
+    static let shortestBreak: Double = 3
+
+    /// Every line for a list that follows the song: an empty text is a stretch
+    /// without words, the one before the singing starts included. A short
+    /// breath, and what comes after the last words, are no line of their own.
+    /// `end` is when the next mark comes, a breath's too: the words are over by then.
+    public var following: [(at: Double, text: String, end: Double?)] {
+        var result: [(at: Double, text: String, end: Double?)] = []
+        if let first = lines.first, first.at >= Self.shortestBreak { result.append((0, "", first.at)) }
+        for (index, line) in lines.enumerated() {
+            let text = line.text == Self.interlude ? "" : line.text
+            if text.isEmpty {
+                guard index + 1 < lines.count, lines[index + 1].at - line.at >= Self.shortestBreak,
+                      result.last?.text.isEmpty != true else { continue }
+            }
+            result.append((line.at, text, lines[(index + 1)...].first { $0.at > line.at }?.at))
+        }
+        return result
     }
 
     /// "01:23.45", "1:23" or "01:23:45".

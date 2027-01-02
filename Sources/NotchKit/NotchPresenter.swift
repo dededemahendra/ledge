@@ -502,6 +502,12 @@ public final class NotchPresenter {
         syncWindowToVisibility()
     }
 
+    public func setLyricLines(_ lines: [LyricLine]) {
+        guard lines != controller.lyricLines else { return }
+        controller.setLyricLines(lines)
+        syncWindowToVisibility()
+    }
+
     func handleSwipe(deltaX: CGFloat, phase: SwipeToSkipTracker.Phase, invertedFromDevice: Bool) {
         // Look only on the lock screen (2026-10-21): no mode change, no skip.
         guard controller.isVisible, !controller.isLocked else { return }

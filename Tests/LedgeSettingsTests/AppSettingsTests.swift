@@ -197,3 +197,14 @@ private func fresh() -> (AppSettings, UserDefaults) {
     defaults.set("hologram", forKey: AppSettings.Key.agentRunningStyle)
     #expect(AppSettings(defaults: defaults).agentRunningStyle == .logo)
 }
+
+@MainActor
+@Test func whereTheLyricsShowIsRemembered() {
+    let (s, defaults) = fresh()
+    #expect(s.showsLyricsOnCard && !s.showsFloatingLyrics && s.floatingLyricsCenter == nil)
+    s.showsLyricsOnCard = false
+    s.showsFloatingLyrics = true
+    s.floatingLyricsCenter = [400, 600.5]
+    let again = AppSettings(defaults: defaults)
+    #expect(!again.showsLyricsOnCard && again.showsFloatingLyrics && again.floatingLyricsCenter == [400, 600.5])
+}

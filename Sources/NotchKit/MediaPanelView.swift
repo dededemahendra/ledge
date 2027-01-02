@@ -51,6 +51,8 @@ struct MediaPanelView: View {
     /// `media.artwork` already decoded (`NotchController.mediaArtworkImage`);
     /// `nil` shows the placeholder.
     let artworkImage: NSImage?
+    /// The song's lines, when the card has room for them (2027-01-02).
+    let lyrics: [LyricLine]
 
     /// The cascade (2026-09-29): on appear the header, the scrubber and the
     /// controls rise 6pt into place with a slight stagger, the way the
@@ -120,6 +122,7 @@ struct MediaPanelView: View {
         displayOnly: Bool = false,
         outputs: [OutputOption] = [],
         artworkImage: NSImage? = nil,
+        lyrics: [LyricLine] = [],
         outputPickerOpen: Bool = false,
         toggleOutputs: @escaping () -> Void = {}
     ) {
@@ -131,6 +134,7 @@ struct MediaPanelView: View {
         self.displayOnly = displayOnly
         self.outputs = outputs
         self.artworkImage = artworkImage
+        self.lyrics = lyrics
         self.outputPickerOpen = outputPickerOpen
         self.toggleOutputs = toggleOutputs
         var startRevealed = reduceMotion
@@ -148,6 +152,11 @@ struct MediaPanelView: View {
                 if !displayOnly {
                     cascade(controlsRow, order: 2)
                 }
+            }
+            if !lyrics.isEmpty {
+                LyricsPanelView(lines: lyrics, media: media, contentColor: contentColor, reduceMotion: reduceMotion,
+                                seek: seekToLine)
+                    .transition(.opacity)
             }
             // The output list grows the card downward (the island's height
             // follows via `NotchMetrics.expanded(outputRows:)`); its rows
@@ -315,6 +324,11 @@ struct MediaPanelView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Playback position")
         .accessibilityValue(media.elapsedText(at: now))
+    }
+
+    private var seekToLine: ((Double) -> Void)? {
+        guard !displayOnly, let duration = media.duration, duration > 0 else { return nil }
+        return { emit(.seek(fraction: min(1, max(0, $0 / duration)))) }
     }
 
     private func scrubGesture(width: CGFloat) -> some Gesture {

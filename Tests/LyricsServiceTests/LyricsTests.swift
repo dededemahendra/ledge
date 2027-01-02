@@ -6,7 +6,7 @@ import Testing
     let lyrics = try #require(SyncedLyrics(lrc: "[ar:Someone]\n[00:05.00] One\r\n[00:08.50]\n[00:10]Two [live]\n[00:20.00][00:30:50]Again"))
     #expect(lyrics.line(at: 4.9) == nil)
     #expect(lyrics.line(at: 5) == "One")
-    #expect(lyrics.line(at: 9) == "♪")
+    #expect(lyrics.line(at: 9) == "One", "a short breath is no break")
     #expect(lyrics.line(at: 12) == "Two [live]")
     #expect(lyrics.line(at: 25) == "Again" && lyrics.line(at: 99) == "Again")
     #expect(lyrics.lines.last?.at == 30.5)
@@ -51,4 +51,23 @@ import Testing
         #expect(song.duration == nil)
         #expect(LyricsClient.request(song).url?.query()?.contains("duration") == false)
     }
+}
+
+@Test func aFollowedSongShowsLongBreaksAndSkipsBreaths() throws {
+    let lyrics = try #require(SyncedLyrics(lrc: "[00:10]One\n[00:12]\n[00:13]Two\n[00:20]♪\n[00:30]Three\n[00:40]"))
+    #expect(lyrics.following.map(\.at) == [0, 10, 13, 20, 30])
+    #expect(lyrics.following.map(\.text) == ["", "One", "Two", "", "Three"])
+}
+
+@Test func aLongBreakIsMarkedAndTheEndShowsNothing() throws {
+    let lyrics = try #require(SyncedLyrics(lrc: "[00:01]\n[00:10]One\n[00:14]\n[00:15]♪\n[00:20]Two\n[00:25]"))
+    #expect(lyrics.line(at: 5) == nil, "nothing before the first words")
+    #expect(lyrics.line(at: 14.5) == "♪" && lyrics.line(at: 16) == "♪")
+    #expect(lyrics.line(at: 21) == "Two")
+    #expect(lyrics.line(at: 26) == nil, "the words are over")
+}
+
+@Test func aLineEndsAtTheNextMarkABreathIncluded() throws {
+    let lyrics = try #require(SyncedLyrics(lrc: "[00:10]One\n[00:12]\n[00:13]Two"))
+    #expect(lyrics.following.map(\.end) == [10, 12, nil])
 }

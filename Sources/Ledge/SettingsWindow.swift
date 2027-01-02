@@ -136,7 +136,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .general:     return ["shortcut", "keyboard", "hotkey", "update", "login"]
         case .island:      return ["notch", "hover", "pill"]
-        case .media:       return ["music", "audio", "visualizer", "bars", "creature", "cat", "song"]
+        case .media:       return ["music", "audio", "visualizer", "bars", "creature", "cat", "song", "lyrics", "floating"]
         case .calendar:    return ["meeting", "reminder", "event"]
         case .github:      return ["pull request", "checks", "review"]
         case .agents:      return ["claude", "session", "spinner", "logo"]

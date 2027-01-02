@@ -243,6 +243,18 @@ struct MediaSettings: View {
                     Toggle("Lyrics", isOn: playing(\.showsLyrics, .lyrics, settings: settings, director: director))
                         .labelsHidden()
                 }
+                // Both are ways to show the lyrics: nothing to choose without them.
+                if settings.showsLyrics {
+                    SettingsRow("Lyrics on the open card", symbol: "text.below.photo.fill") {
+                        Toggle("Lyrics on the open card", isOn: Binding(get: { settings.showsLyricsOnCard }, set: { settings.showsLyricsOnCard = $0 }))
+                            .labelsHidden()
+                    }
+                    SettingsRow("Floating lyrics", detail: "On the screen while music plays. Hold ⌘ and drag to move them.",
+                                symbol: "dock.rectangle") {
+                        Toggle("Floating lyrics", isOn: Binding(get: { settings.showsFloatingLyrics }, set: { settings.showsFloatingLyrics = $0 }))
+                            .labelsHidden()
+                    }
+                }
             } footer: {
                 Text("macOS asks once to let Ledge hear system audio. No sound is recorded or sent.")
             }

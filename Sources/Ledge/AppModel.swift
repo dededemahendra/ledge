@@ -566,6 +566,11 @@ final class AppModel {
     private var lyrics: SyncedLyrics?
     private var lyricsSong: LyricsClient.Song?
     private var lyricsTask: Task<Void, Never>?
+    private lazy var floatingLyrics = FloatingLyrics(
+        controller: presenter.controller,
+        center: settings.floatingLyricsCenter.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil },
+        onMove: { [weak self] in self?.settings.floatingLyricsCenter = [Double($0.x), Double($0.y)] }
+    )
 
     /// Every tick: the song's lines, asked for once it has played two seconds
     /// (skipping through a list asks for none), and the one being sung.
@@ -577,6 +582,7 @@ final class AppModel {
         if song != lyricsSong {
             lyricsSong = song
             lyrics = nil
+            presenter.setLyricLines([])
             lyricsTask?.cancel()
             lyricsTask = song.map { song in
                 Task { @MainActor [weak self] in
@@ -584,11 +590,14 @@ final class AppModel {
                     guard !Task.isCancelled, let found = await self?.lyricsClient.lyrics(for: song),
                           let self, !Task.isCancelled, self.lyricsSong == song else { return }
                     self.lyrics = found
+                    self.presenter.setLyricLines(found.following.map { LyricLine(at: $0.at, text: $0.text, end: $0.end) })
                 }
             }
         }
-        // A tick is a quarter of a second: half of one early is on time.
-        presenter.setLyric(isPlayingNow ? lyrics?.line(at: livePosition(at: Date()) + 0.125) : nil)
+        // A tick is a quarter of a second: half of one early is on time, and the
+        // line takes a moment to rise in.
+        presenter.setLyric(isPlayingNow ? lyrics?.line(at: livePosition(at: Date()) + 0.25) : nil)
+        floatingLyrics.update(shows: settings.showsFloatingLyrics && isPlayingNow && !presenter.isLocked)
     }
 
     // MARK: - Downloads (2027-01-02)
@@ -1460,6 +1469,9 @@ final class AppModel {
         shortcuts.set(settings.isRecordingShortcut ? [:] : settings.shortcuts)
         reconsiderAudioLevels()
         presenter.controller.showsCreature = settings.showsCreature
+        if presenter.controller.showsLyricsOnCard != settings.showsLyricsOnCard {
+            presenter.controller.showsLyricsOnCard = settings.showsLyricsOnCard
+        }
         presenter.controller.agentRunsAsSpinner = settings.agentRunningStyle == .spinner
         // Calls (2026-10-22): off undoes any mute Ledge applied and takes the
         // pill away at once, with no ended moment.
