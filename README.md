@@ -34,9 +34,13 @@ Needs macOS 27 on an Apple silicon Mac.
 
 Once a day Ledge asks GitHub whether a newer version is out, and says so once, on the island; Settings › About shows it too. Settings › General › Check for updates turns it off. It never downloads or installs anything itself.
 
-Connecting GitHub in Settings › GitHub adds one more kind of request: while connected, Ledge asks api.github.com about your own PRs and runs every minute, or every 20 seconds while something runs, and fetches the pictures of the people in them from GitHub's image server. Until you connect, it asks GitHub nothing about your work.
+Connecting GitHub in Settings › GitHub adds one more kind of request: while connected, Ledge asks api.github.com about your own PRs and runs every minute, or every 20 seconds while something runs, and fetches the pictures of the people in them from GitHub's image server. Until you connect, it asks GitHub nothing about your work. It changes something there only with Re-run and merge from the card switched on, and only on your click.
 
-Switching on Settings › Agents adds Ledge's hooks to `~/.claude/settings.json` (a copy of the original is kept as `settings.json.ledge-backup`); switching it off takes them out. Removing Ledge without switching Agents off leaves its hooks in `~/.claude/settings.json`, where they do nothing: each checks that the helper exists before running it.
+Switching on Settings › Media › Lyrics sends each song's title, artist, album and length to lrclib.net, a public lyrics database, once it has played two seconds. Off, which it is until you switch it on, Ledge never contacts it.
+
+Switching on Settings › Island › Progress from scripts puts a `ledge` command in `~/.local/bin`, a link to Ledge's helper, and never over a file that is already there; switching it off takes it away.
+
+Switching on Settings › Agents adds Ledge's hooks to `~/.claude/settings.json` (a copy of the original is kept as `settings.json.ledge-backup`); switching it off takes them out. Removing Ledge without switching Agents off leaves its hooks in `~/.claude/settings.json`, where they do nothing: each checks that the helper exists before running it. Show Codex sessions does the same with `~/.codex/hooks.json`; Codex runs new hooks only after you trust them with `/hooks`.
 
 There is no licence: you may download and use Ledge and read its code, but not
 reuse or redistribute the code.
@@ -45,25 +49,29 @@ reuse or redistribute the code.
 
 | Trigger | Island |
 | --- | --- |
-| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, five thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back |
-| Video playing in a browser (Safari, Chrome, Arc, Firefox, Edge, Brave) | the same as music, while the video plays; it stays two minutes once paused, never comes up for a live stream or a tab that is only paused, and steps aside for a call. Each browser has its own switch in Settings › Media |
+| Music playing (Apple Music, Spotify, TIDAL, Deezer, YouTube Music) | spinning cover left, current output's glyph right; resting the cursor on it opens the card. With Settings › Media › Audio visualizer on, five thin bars that move with the sound, tallest in the middle, replace the glyph while it plays; paused, the glyph comes back. With Settings › Media › Lyrics on, the line being sung sits under the notch |
+| Video playing in a browser (Safari, Chrome, Arc, Firefox, Edge, Brave) or a player (IINA, VLC, QuickTime Player, Infuse) | the same as music, while the video plays; it stays two minutes once paused, never comes up for a live stream or a tab that is only paused, and steps aside for a call. Each has its own switch in Settings › Media |
 | Song changes | the island drops one line for 3 s: "Title · Artist" |
 | Nothing playing, cursor resting on the island | the calendar card (below): today and the next day with something on; click an item to join, or to open it in Calendar or Reminders |
 | A Clock app timer or stopwatch — including "Hey Siri, set a timer" | live in the island while it runs: a draining ring and the clock, the pause glyph when paused, "Done" once it has rung, the stopwatch glyph and a rising clock for a stopwatch; click to open the Clock on that tab |
 | On a call in any app (the mic in use) | the app's icon left, the time right in green, the red crossed-out mic when muted; rest the cursor for a card with a mute button (Zoom's and Meet's own mute on those calls) and "Not a call"; a red hang-up and the length for 3 s when it ends; a calendar meeting shows its service, its title and the time left, with the next meeting and the camera on the card |
-| GitHub, once connected in Settings › GitHub | checks running on your PRs: a ring with a segment per check, and a clock; checks passed or failed, a review, a comment, a merge or close, a review request, or a run of yours finishing: a blip with who did it (their picture) or what happened, the PR's title under the hole; click to open it on GitHub. Hover for a card of what is running, with a bar of its checks, then your PRs and review requests. Never on the lock screen |
+| GitHub, once connected in Settings › GitHub | checks running on your PRs: a ring with a segment per check, and a clock; checks passed or failed, a review, a comment, a merge or close, a review request, or a run of yours finishing: a blip with who did it (their picture) or what happened, the PR's title under the hole; click to open it on GitHub. Hover for a card of what is running, with a bar of its checks, then your PRs and review requests. With Re-run and merge from the card on, a failed PR has a Re-run button and a green one GitHub calls ready has Merge, which asks twice. Never on the lock screen |
+| A zsh command still going after 10 s, once Settings › Island › Long commands is on | a terminal glyph left, its clock right, its name under the hole as it appears; gone while that terminal is in front; click to bring it forward |
+| `ledge progress 40 "Deploy"` from a script, once Settings › Island › Progress from scripts is on | a ring that fills and "40%"; `ledge progress done "Deploy"` or `fail` ends it with "Done" or "Failed", and 15 minutes of silence ends it quietly; click to put it away |
+| A browser's download into ~/Downloads lasting over 2 s | a ring that fills and its percentage; "Done" and the file's name for 5 s, click to open the file |
 | A zsh command that ran 10 s or more, once Settings › Island › Long commands is on | a green check or red cross left, its time right, "make test · 1m 20s" under the hole for 5 s; click to bring its terminal back. Quiet while that terminal is in front. Adds a marked block to ~/.zshrc |
-| Claude Code sessions, once switched on in Settings › Agents | Claude's mark in orange: "Allow?", "Question" or "Plan" in amber when a session waits for you, with what it wants under the hole; "Done" and how long in green, "Failed" and why in red; while any wait or work, the count and the oldest turn's clock (working sits under music); hover for a card of every session; click to bring its window forward (VS Code, Ghostty). Never on the lock screen |
+| Claude Code or Codex sessions, once switched on in Settings › Agents | Claude's mark in orange: "Allow?", "Question" or "Plan" in amber when a session waits for you, with what it wants under the hole; "Done" and how long in green, "Failed" and why in red; while any wait or work, the count and the oldest turn's clock (working sits under music); hover for a card of every session, with Allow and Deny for a Claude permission ask the card can show whole (Claude's own dialog stays open too, and the first answer counts); a Codex session has a plain </> for a mark and is only shown; click to bring its window forward (VS Code, Ghostty). Never on the lock screen |
 | An iPhone Live Activity (paired iPhone, macOS 26+) | a match shows its crest and score in each ear, around the notch, keeping up by the second; hover and the pair drops into a card with names, period and a clock that counts; click for the system's own. Needs Screen Recording |
 | A Focus turns on or off | with Full Disk Access granted: the Focus's own symbol in its own colour left and its name right (the island stretches to fit), "Off" with the symbol uncoloured, 3 s; without it: the moon and On/Off |
 | An event or timed reminder 5 min away, and again as it starts | its glyph left, "5m" then "Now" right, "Title · 10:00" under the hole for 8 s; click the blip to join the call (Zoom, Meet, Teams, Webex, FaceTime…) or, with no link, to open that item in Calendar or Reminders |
 | Volume or brightness key | glyph left, percentage right, 1.5 s |
 | Caps Lock | caps lock glyph, "On"/"Off", 1.5 s |
 | Charger in/out, low or full battery | a battery filled to its charge, green on the charger with a white bolt across it and red when low, percentage right in white, 3 s |
+| A mouse, keyboard or headset at 20 %, and again at 10 % | its glyph left in red, the charge right, 5 s; once each until it is charged |
 | Audio output changes | the device's glyph left (AirPods, AirPods Pro, Max, Beats, other buds, headphones…); for buds the left, right and case charge side by side with their own glyphs, otherwise one figure when the device reports one, 3 s |
 
-Browsers and everything else that MediaRemote reports are ignored on purpose
-(`MediaSourcePolicy`). One blip owns the island at a time; the rest queue.
+Anything else that MediaRemote reports is ignored on purpose
+(`MediaSourcePolicy`). The creature, when it is the ear's glyph, hops when checks or a long command pass, takes fright when they fail, and sleeps through a Focus. One blip owns the island at a time; the rest queue.
 
 Two live things show at once: the most important in the island, the next in a
 tab beside it (a round bubble: as tall as the notch on a MacBook, as the
@@ -94,7 +102,7 @@ only — no Xcode project.
 make cert          # once: a self-signed "Ledge Dev" identity, so TCC grants survive rebuilds
 make cert-allow    # once, if codesign keeps prompting: lets it use the key silently
 make dev           # debug build, sign, relaunch
-make test          # 237 tests, headless (some render the real SwiftUI tree)
+make test          # headless (some render the real SwiftUI tree)
 make install       # release build into /Applications
 ```
 
@@ -128,14 +136,14 @@ the menu says so when both are refused.
 The menu bar icon's "Settings…" (or `open ledge://settings`) opens a window in
 System Settings' idiom: a sidebar of sections, grouped forms. Every option has an icon and a line on what it does, and the General, Island, Media and Calendar panes open with a live preview of the island that shows the option the pointer rests on, with your own song, meeting and battery where there are any. General (launch at
 login, how long the cursor rests before the island opens, the song-change
-caption), Island (which blips show: keys, battery, devices, Focus, Clock timers, calls, Live Activities,
+caption, and global shortcuts for the card, the waiting agent and the call's mute, none set until you pick them), Island (which blips show: keys, battery, devices, low peripherals, downloads, Focus, Clock timers, calls, Live Activities,
 calendar events, reminders; and whether the island shows on the lock screen, look
-only), Media (which music apps and browsers the island follows, and the audio visualizer),
+only), Media (which music apps and browsers the island follows, the audio visualizer and lyrics),
 Calendar (how many minutes before an event, and which calendars and reminder
 lists to follow — every one the Mac has, grouped by account with its colour; a
 calendar added later is on until switched off), GitHub (connect with your gh login or a token, and which moments the island tells you about), Agents (the switch, its status, and which of the four moments the island tells you about), Permissions (each grant, what it
 unlocks, a button to the right pane), About. Everything is on by default, as
-the app behaved before it had settings; changes apply at once.
+the app behaved before it had settings, except what edits a file of yours, asks a server or changes something there; changes apply at once.
 
 ## What it deliberately doesn't do
 

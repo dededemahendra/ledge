@@ -2050,3 +2050,42 @@ that the card draws nothing extra. Live checks, which nothing here can run:
    just finished, shows the mark either way.
 3. The preview strip at the top of the pane follows the pick at once.
 4. Reduce Motion on: the ring holds still.
+
+# Eleven additions (2027-01-02)
+
+Unit-tested: each rule below. Tried for real while building: the zsh block and
+the helper in a throwaway home (a command appears at ten seconds, its line
+closes as it ends, nothing is left running), a download in a throwaway Chromium,
+the GitHub query read-only, allowing and denying a real Claude ask. Live checks
+still owed:
+
+1. **Allow or deny.** A Claude session asks to run a command: the card shows the
+   whole command with Deny and Allow. Each closes Claude's dialog. A click in
+   the first half second does nothing. An ask for a file change has no buttons.
+2. **Re-run and merge.** Settings › GitHub, switch it on. A PR with a failed
+   Actions check has Re-run; "Re-running", then the card turns to running. With
+   nothing running or failed, a green mergeable PR shows Ready to merge: Merge,
+   then "Merge now?" for four seconds, then merged. A login that can't write
+   says "GitHub said no". Neither button has been pressed for real yet.
+3. **Shortcuts.** Settings › General › Shortcuts: click None, press keys. They
+   work in every app; Delete clears, Escape leaves. The card's closes it again.
+4. **Codex.** Settings › Agents › Show Codex sessions, then `/hooks` in Codex to
+   trust them. A prompt shows the session with a plain mark; Esc ends it. Not
+   tried with a real Codex session.
+5. **Running commands.** Settings › Island › Long commands off and on (it brings
+   an older block up to date), open a new terminal, run `sleep 30` and switch
+   app: terminal glyph and clock, then the usual check.
+6. **Progress.** Switch it on, then `ledge progress 40 "Deploy"` and
+   `ledge progress done "Deploy"`. `~/.local/bin` must be on the PATH.
+7. **Lyrics.** Settings › Media › Lyrics on, play a well-known song: lines change
+   in time, one width throughout; the song's title takes the line first. Seek,
+   pause (the line goes), skip.
+8. **Players.** A film in IINA or QuickTime Player shows like music; paused, it
+   leaves after two minutes. VLC and Infuse are not installed here, so their
+   bundle ids are from their makers, untried.
+9. **Downloads.** A large file in Safari and in Chrome: ring, percentage, then
+   "Done" and the name; a click opens it. Cancelled, it goes with no word.
+10. **Low peripheral.** Needs a mouse, keyboard or headset under 20 %. None was
+    connected here.
+11. **The creature.** With it in the ear: a `sleep 11 && true` passing makes it
+    hop, `sleep 11; false` frightens it, a Focus puts it to sleep.
