@@ -4,7 +4,13 @@ import Foundation
 
 @Test func anAskIsAllOfItOrNothing() {
     #expect(AgentAsk.text(tool: "Bash", input: ["command": " make test\n"]) == "make test")
-    #expect(AgentAsk.text(tool: "Edit", input: ["file_path": "/p/a.swift"]) == "/p/a.swift")
+    #expect(AgentAsk.text(tool: "Read", input: ["file_path": "/p/a.swift"]) == "/p/a.swift")
+    for tool in ["Edit", "MultiEdit", "Write"] {
+        #expect(AgentAsk.text(tool: tool, input: ["file_path": "/p/a.swift"]) == nil, "the path hides the change")
+    }
+    for odd in ["ls \u{2800}x", "ls \u{3164}x", "ls a\u{0301}", "ls \u{0430}"] {
+        #expect(AgentAsk.text(tool: "Bash", input: ["command": odd]) == nil)
+    }
     #expect(AgentAsk.text(tool: "Bash", input: ["command": "ls\nrm -rf x"]) == nil)
     #expect(AgentAsk.text(tool: "Bash", input: ["command": String(repeating: "a", count: 111)]) == nil)
     #expect(AgentAsk.text(tool: "Bash", input: ["command": "ls \u{202E}x"]) == nil)

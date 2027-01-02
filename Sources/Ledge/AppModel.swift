@@ -562,6 +562,7 @@ final class AppModel {
         let sessions = agents.sessions.sessions
         if settings.agentsEnabled, !presenter.isLocked, !sessions.isEmpty {
             let card = AgentPanelRows.card(sessions, now: Date(), canAnswer: agents.canAnswer)
+            agents.cardShows(session: card.hero?.id, ask: card.hero?.ask)
             if card.hero != nil || !card.rows.isEmpty {
                 data = AgentPanelData(
                     hero: card.hero.map { hero in
@@ -578,6 +579,7 @@ final class AppModel {
                 )
             }
         }
+        if data == nil { agents.cardShows(session: nil, ask: nil) }
         guard data != agentPanelShown else { return }
         agentPanelShown = data
         presenter.setAgentPanel(data)

@@ -12,9 +12,10 @@ public enum AgentDecision: String, Sendable, Equatable {
 
 /// The whole of a permission ask in a line or two (2027-01-02), or nil. Nobody
 /// should allow what they can't see: a command of several lines, one too long
-/// for the card, one with characters that don't show as they are, or a tool
-/// whose input Ledge doesn't know how to say gets no buttons, and is answered
-/// in the terminal as before.
+/// for the card, one with anything but plain ASCII in it, or a tool whose input
+/// Ledge doesn't know how to say gets no buttons, and is answered in the
+/// terminal as before. So does a change to a file: its path says nothing of
+/// what would be written.
 public enum AgentAsk {
     public static let maxLength = 110
     /// The helper waits this long for an answer; the hook's own timeout is a little longer.
@@ -25,8 +26,7 @@ public enum AgentAsk {
         let key: String
         switch tool {
         case "Bash": key = "command"
-        case "Edit", "MultiEdit", "Write", "Read": key = "file_path"
-        case "NotebookEdit": key = "notebook_path"
+        case "Read": key = "file_path"
         case "WebFetch": key = "url"
         default: return nil
         }
@@ -37,16 +37,12 @@ public enum AgentAsk {
         return isPlain(text) ? text : nil
     }
 
-    /// Short, on one line, and with nothing in it that hides or reorders text.
+    /// Short, on one line, and printable ASCII only: every other character is
+    /// one that could hide, reorder or pass for something else.
     public static func isPlain(_ text: String) -> Bool {
-        guard !text.isEmpty, text.count <= maxLength else { return false }
-        return text.unicodeScalars.allSatisfy { scalar in
-            switch scalar.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator, .privateUse, .surrogate, .unassigned: false
-            default: scalar == " " || !scalar.properties.isWhitespace
-            }
-        }
-        // A run of spaces could push the rest of a command out of sight.
-        && !text.contains("    ")
+        guard !text.isEmpty, text.utf8.count <= maxLength else { return false }
+        return text.utf8.allSatisfy { (0x20...0x7E).contains($0) }
+            // A run of spaces could push the rest of a command out of sight.
+            && !text.contains("    ")
     }
 }

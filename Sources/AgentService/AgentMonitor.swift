@@ -57,10 +57,11 @@ public final class AgentMonitor {
     private struct OpenAsk {
         let message: AgentMessage
         let reply: AgentReply
-        let since: Date
     }
-    /// An ask this new may have slid under a click meant for the one before it.
+    /// The ask the card shows, and since when. One this new may have slid under
+    /// a click meant for the one before it, whenever it was asked.
     static let settling: TimeInterval = 0.5
+    private var shownAsk: (session: String, ask: Int64, since: Date)?
     private var asks: [OpenAsk] = []
     /// Whether the island may answer. Changing it takes effect at `enable()`.
     public var answers = false
@@ -158,12 +159,12 @@ public final class AgentMonitor {
 
     /// A line whose helper may be waiting. True keeps it waiting: the ask is
     /// one the card can show whole, and its session now waits on it.
-    func hold(_ line: Data, reply: AgentReply, now: Date = Date()) -> Bool {
+    func hold(_ line: Data, reply: AgentReply) -> Bool {
         guard answers, let message = try? JSONDecoder().decode(AgentMessage.self, from: line),
               let ask = message.ask, AgentAsk.isPlain(ask),
               sessions.sessions.contains(where: { $0.id == message.session && $0.askID == message.stamp && $0.ask != nil })
         else { return false }
-        asks.append(OpenAsk(message: message, reply: reply, since: now))
+        asks.append(OpenAsk(message: message, reply: reply))
         reply.onClose = { [weak self] in self?.askClosed(session: message.session, stamp: message.stamp) }
         onChange?()
         return true
@@ -175,11 +176,18 @@ public final class AgentMonitor {
         return asks.contains { $0.message.session == session.id && $0.message.stamp == id }
     }
 
+    /// The card's word on which ask it shows, nil for none.
+    public func cardShows(session: String?, ask: Int64?, now: Date = Date()) {
+        guard let session, let ask else { shownAsk = nil; return }
+        if shownAsk?.session != session || shownAsk?.ask != ask { shownAsk = (session, ask, now) }
+    }
+
     /// Answers exactly the ask the card showed: one that has gone meanwhile,
     /// or given way to another, gets nothing.
     public func answer(session: String, ask: Int64, _ decision: AgentDecision, now: Date = Date()) {
         guard let i = asks.firstIndex(where: { $0.message.session == session && $0.message.stamp == ask }),
-              now.timeIntervalSince(asks[i].since) >= Self.settling else { return }
+              let shownAsk, shownAsk.session == session, shownAsk.ask == ask,
+              now.timeIntervalSince(shownAsk.since) >= Self.settling else { return }
         let open = asks.remove(at: i)
         open.reply.send(decision.rawValue)
         sessions.answered(session: session, next: asks.last { $0.message.session == session }?.message, now: now)

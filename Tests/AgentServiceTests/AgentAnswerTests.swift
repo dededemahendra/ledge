@@ -21,7 +21,7 @@ private let start = Date(timeIntervalSince1970: 1_800_000_000)
     let message = AgentMessage(event: "PermissionRequest", session: "s", stamp: stamp, tool: "Bash", summary: "make test",
                                agent: agent, ask: whole)
     monitor.receive(message, facts: facts, now: start)
-    return monitor.hold(try JSONEncoder().encode(message), reply: AgentReply(), now: start)
+    return monitor.hold(try JSONEncoder().encode(message), reply: AgentReply())
 }
 
 @MainActor private func later(_ seconds: TimeInterval = 2) -> Date { start.addingTimeInterval(seconds) }
@@ -34,6 +34,9 @@ private let start = Date(timeIntervalSince1970: 1_800_000_000)
     let hero = AgentPanelRows.card(m.sessions.sessions, now: start, canAnswer: m.canAnswer).hero
     #expect(hero?.ask == 5)
     #expect(hero?.detail == "Bash: make test")
+    m.answer(session: "s", ask: 5, .allow, now: later())
+    #expect(m.canAnswer(m.sessions.sessions[0]), "nothing the card doesn't show is answered")
+    m.cardShows(session: "s", ask: 5, now: start)
     m.answer(session: "s", ask: 4, .allow, now: later())
     #expect(m.canAnswer(m.sessions.sessions[0]), "another ask's answer changes nothing")
     m.answer(session: "s", ask: 5, .allow, now: start.addingTimeInterval(0.1))
@@ -64,10 +67,13 @@ private let start = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(try ask(m, 5, agent: "a"))
     #expect(try ask(m, 6, agent: "b", whole: "make build"))
     #expect(m.sessions.sessions[0].ask == "make build")
+    m.cardShows(session: "s", ask: 6, now: start)
     m.answer(session: "s", ask: 6, .deny, now: later())
     #expect(m.sessions.sessions[0].ask == "make test")
-    #expect(m.canAnswer(m.sessions.sessions[0]))
-    m.answer(session: "s", ask: 5, .allow, now: later())
+    m.cardShows(session: "s", ask: 5, now: later())
+    m.answer(session: "s", ask: 5, .allow, now: later(2.1))
+    #expect(m.canAnswer(m.sessions.sessions[0]), "the older ask has only just come up")
+    m.answer(session: "s", ask: 5, .allow, now: later(3))
     #expect(m.sessions.sessions[0].state == .working)
 }
 
