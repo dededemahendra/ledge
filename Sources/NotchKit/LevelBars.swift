@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The audio bars (2026-12-16), drawn in one `Canvas`: strokes of the icons'
+/// The audio bars (2026-12-16), on layers of their own: strokes of the icons'
 /// marker (2027-01-02, user's call), each leaning and bowed its own way, at
 /// least a dot when quiet, standing about the middle of the ear. `mirrored` puts the lowest band in the middle and the higher ones
 /// outward on both sides, the waveform look: tall in the middle, short at the
@@ -44,28 +44,49 @@ struct LevelBars: View {
         return (0..<count).map { spread[Int(abs(Double($0) - centre).rounded(.up))] }
     }
 
+    /// Each bar's height now, as a fraction; nil for none to draw.
+    static func heights(state: AudioLevels.State, bands: [Float], count: Int, mirrored: Bool, breathes: Bool,
+                        reduceMotion: Bool, at now: Date) -> [Float]? {
+        switch state {
+        case .off:
+            return nil
+        case .listening:
+            return mirrored ? mirroredHeights(bands, count: count) : resampled(bands, count)
+        case .silent, .unavailable:
+            guard breathes else { return nil }
+            return breathingHeights(count: count, phase: reduceMotion ? 0 : now.timeIntervalSinceReferenceDate / breathSeconds)
+        }
+    }
+
     var body: some View {
-        let state = levels.state
-        let bands = levels.bands
         Group {
-            switch state {
-            case .off:
-                Color.clear
-            case .listening:
-                bars(mirrored ? Self.mirroredHeights(bands, count: count) : Self.resampled(bands, count))
-            case .silent, .unavailable:
-                if showsFallback {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-                        let phase = context.date.timeIntervalSinceReferenceDate / Self.breathSeconds
-                        bars(Self.breathingHeights(count: count, phase: reduceMotion ? 0 : phase))
-                    }
-                } else {
-                    Color.clear
-                }
+            if Self.drawsStill {
+                still
+            } else {
+                LevelBarsLayer(levels: levels, look: .init(count: count, barWidth: barWidth, gap: gap, color: color, isPlain: Ink.shared.isPlain,
+                                                           isMirrored: mirrored, breathes: showsFallback, reduceMotion: reduceMotion))
             }
         }
         .frame(width: width, height: height)
         .accessibilityHidden(true)
+    }
+
+    /// A picture of the island taken by the tests has no layers of its own.
+    private static var drawsStill: Bool {
+        #if DEBUG
+        NotchRenderTestHook.contentColor != nil
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder private var still: some View {
+        if let heights = Self.heights(state: levels.state, bands: levels.bands, count: count, mirrored: mirrored,
+                                      breathes: showsFallback, reduceMotion: reduceMotion, at: Date()) {
+            bars(heights)
+        } else {
+            Color.clear
+        }
     }
 
     private static func resampled(_ bands: [Float], _ count: Int) -> [Float] {

@@ -239,20 +239,13 @@ struct MediaPanelView: View {
     }
 
     @ViewBuilder private var artwork: some View {
-        SpinningArtwork(isPlaying: media.isPlaying, reduceMotion: reduceMotion) {
-            Group {
-                if let image = artworkImage {
-                    Image(nsImage: image).resizable().scaledToFill()
-                } else {
-                    Circle()
-                        .fill(contentColor.opacity(0.18))
-                        .overlay {
-                            IslandIcon("music.note", size: 20)
-                                .foregroundStyle(contentColor.opacity(0.5))
-                        }
+        SpinningArtwork(image: artworkImage, size: 56, isPlaying: media.isPlaying, reduceMotion: reduceMotion) {
+            Circle()
+                .fill(contentColor.opacity(0.18))
+                .overlay {
+                    IslandIcon("music.note", size: 20)
+                        .foregroundStyle(contentColor.opacity(0.5))
                 }
-            }
-            .frame(width: 56, height: 56)
         }
         // Depth: a soft shadow beneath and a hairline catching light on the
         // edge, so the disc reads as an object sitting on the card rather
@@ -270,10 +263,11 @@ struct MediaPanelView: View {
     private var scrubRow: some View {
         let dragging = dragFraction != nil
 
-        // Drawn from the anchor on every frame while playing (2026-09-30):
-        // the bar and the times are exact, not a once-a-second value eased
-        // toward. Paused, or while a drag holds the bar, the clock stops.
-        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !media.isPlaying || dragging)) { context in
+        // Drawn from the anchor while playing (2026-09-30): the bar and the times
+        // are exact, not a once-a-second value eased toward. No more often
+        // than the bar moves a pixel (2027-01-02), nor so seldom that a second
+        // on the clock comes late. Paused, or while a drag holds the bar, the clock stops.
+        return TimelineView(.animation(minimumInterval: min(0.4, max(0.1, (media.duration ?? 0) / 500)), paused: !media.isPlaying || dragging)) { context in
             scrubRow(at: context.date, dragging: dragging)
         }
     }

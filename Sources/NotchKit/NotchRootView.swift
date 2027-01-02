@@ -1248,15 +1248,9 @@ public struct NotchRootView: View {
 
     @ViewBuilder
     private func mediaArtwork(_ media: MediaPresentation) -> some View {
-        SpinningArtwork(isPlaying: media.isPlaying, reduceMotion: controller.reduceMotion) {
-            Group {
-                if let image = controller.mediaArtworkImage {
-                    Image(nsImage: image).resizable().scaledToFill()
-                } else {
-                    Circle().fill(contentColor.opacity(0.25))
-                }
-            }
-            .frame(width: 20, height: 20)
+        SpinningArtwork(image: controller.mediaArtworkImage, size: 20, isPlaying: media.isPlaying,
+                        reduceMotion: controller.reduceMotion) {
+            Circle().fill(contentColor.opacity(0.25))
         }
         .modifier(FlipOnChange(trigger: media.title, enabled: !controller.reduceMotion))
     }

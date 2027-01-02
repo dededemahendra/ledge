@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import NotchKit
 
@@ -62,23 +62,25 @@ private let lines = [LyricLine(at: 5, text: "One"), LyricLine(at: 8, text: ""), 
 
 @Test func theLightRunsAlongALineWithinItsTime() {
     let sweep = LineSweep(LyricLine(at: 10, text: "So long for your love", end: 12))
-    #expect(sweep.light(0, at: 10) == 0)
-    #expect(sweep.light(0, at: 10.5) == 1 && sweep.light(20, at: 10.5) == 0)
-    #expect(sweep.light(20, at: 12) == 1, "whole before the next line")
+    let (front, rows) = sweep.rows(widths: [100, 60])
+    #expect(front > 0 && rows.count == 2 && rows[0].from == 10)
+    #expect(rows[1].from > rows[0].from && rows[1].from < rows[0].from + rows[0].lasting, "the next row as the front leaves the first")
+    #expect(rows[1].from + rows[1].lasting <= 12, "whole before the next line")
     let rested = LineSweep(LyricLine(at: 10, text: "So long for your love", end: 40))
-    #expect(rested.light(20, at: 14) == 1, "a long rest after it does not slow it")
+    #expect(rested.length < 4, "a long rest after it does not slow it")
     #expect(LineSweep(LyricLine(at: 5, text: "x", end: 5)).length > 0, "two lines at one time")
+    #expect(LineSweep(LyricLine(at: 5, text: "")).rows(widths: []).rows.isEmpty)
 }
 
-@Test func theLightWakesTheViewOnlyWhileItRuns() {
-    let now = Date(), sweep = LineSweep(LyricLine(at: 10, text: "So long for your love", end: 12))
-    func song(_ playing: Bool, at position: Double) -> MediaPresentation {
-        MediaPresentation(title: "S", artist: nil, artwork: nil, isPlaying: playing, elapsed: position, duration: 60, anchor: now)
-    }
-    let dates = sweep.changes(media: song(true, at: 9), now: now)
-    #expect((38...41).contains(dates.count) && dates[1].timeIntervalSince(now) > 1, "asleep until the line starts")
-    #expect(sweep.changes(media: song(true, at: 30), now: now) == [now])
-    #expect(sweep.changes(media: song(false, at: 10), now: now) == [now])
+@MainActor
+@Test func theDiscTurnsOnlyWhilePlaying() {
+    let view = TurningDiscView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+    func turning() -> Bool { view.layer?.sublayers?.first?.animation(forKey: "turn") != nil }
+    #expect(!turning())
+    view.turn(true)
+    #expect(turning())
+    view.turn(false)
+    #expect(!turning())
 }
 
 @MainActor

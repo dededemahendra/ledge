@@ -362,12 +362,12 @@ struct GitHubRunRing: View {
         ZStack {
             HandArc()
                 .stroke(color.opacity(0.25), lineWidth: 2)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-                let turn = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                    .truncatingRemainder(dividingBy: 1.2) / 1.2
-                // Along the drawn line, not a turning copy of it.
-                HandArc(start: turn, length: 0.3)
+            if reduceMotion || !LoopingStrokes.isAvailable {
+                HandArc(length: 0.3)
                     .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            } else {
+                // Along the drawn line, not a turning copy of it.
+                LoopingStrokes(shape: .arc(length: 0.3), color: color, lineWidth: 2, period: 1.2, isPlain: Ink.shared.isPlain)
             }
             if let count, count > 1 {
                 Text("\(count)")

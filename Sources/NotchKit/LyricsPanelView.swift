@@ -73,7 +73,9 @@ struct LyricsPanelView: View {
             .scrollIndicators(.never)
             .onChange(of: current, initial: true) { before, now in
                 let isFirst = before == now
-                withAnimation(isFirst ? nil : reduceMotion ? NotchAnimation.reduced : .spring(response: 0.55, dampingFraction: 0.9)) {
+                // Not a spring: its long settling, unseen, had every line of the
+                // song drawn again for a second at each change.
+                withAnimation(isFirst ? nil : reduceMotion ? NotchAnimation.reduced : .easeOut(duration: 0.4)) {
                     proxy.scrollTo(now ?? 0, anchor: Self.anchor)
                 }
             }
@@ -182,7 +184,7 @@ struct LyricCaptionView: View {
         .padding(.bottom, 4)
         .padding(.horizontal, 16)
         .clipped()
-        .animation(reduceMotion ? NotchAnimation.reduced : .spring(response: 0.42, dampingFraction: 0.9), value: lyric)
+        .animation(reduceMotion ? NotchAnimation.reduced : .easeOut(duration: 0.3), value: lyric)
     }
 
     @ViewBuilder private var words: some View {

@@ -12,6 +12,8 @@ struct AgentSpinner: View {
     let reduceMotion: Bool
 
     static let strokes = 8
+    /// A stroke's width, as a part of the square's side.
+    private static let width: CGFloat = 0.125
     /// One round, in seconds.
     static let period: Double = 1.1
 
@@ -42,16 +44,17 @@ struct AgentSpinner: View {
 
     var body: some View {
         let isPlain = Ink.shared.isPlain
-        // 20 a second: the light steps from stroke to stroke, it does not glide.
-        return TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { context in
-            let turn = reduceMotion ? 0.95 : context.date.timeIntervalSinceReferenceDate
-                .truncatingRemainder(dividingBy: Self.period) / Self.period
-            Canvas { canvas, area in
-                for index in 0..<Self.strokes {
-                    canvas.stroke(Self.stroke(index, side: area.width, isPlain: isPlain),
-                                  with: .color(color.opacity(Self.brightness(index, turn: turn))),
-                                  style: StrokeStyle(lineWidth: area.width * 0.125, lineCap: .round))
+        Group {
+            if reduceMotion || !LoopingStrokes.isAvailable {
+                Canvas { canvas, area in
+                    for index in 0..<Self.strokes {
+                        canvas.stroke(Self.stroke(index, side: area.width, isPlain: isPlain),
+                                      with: .color(color.opacity(Self.brightness(index, turn: 0.95))),
+                                      style: StrokeStyle(lineWidth: area.width * Self.width, lineCap: .round))
+                    }
                 }
+            } else {
+                LoopingStrokes(shape: .spokes, color: color, lineWidth: size * Self.width, period: Self.period, isPlain: isPlain)
             }
         }
         .frame(width: size, height: size)

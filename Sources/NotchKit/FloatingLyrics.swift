@@ -167,14 +167,12 @@ struct FloatingLyricsView: View {
                     .font(.system(size: controller.floatingLyricsSize * 0.57, weight: .semibold))
                     .lineLimit(1)
                     .opacity(0.85)
+                    .lyricShadow()
                     .id(next)
                     .transition(.opacity)
             }
         }
         .foregroundStyle(.white)
-        // Two: a tight one for the letters' edges, a wide one for a pale page.
-        .shadow(color: .black.opacity(0.55), radius: 1.5, y: 0.5)
-        .shadow(color: .black.opacity(0.5), radius: 9, y: 2)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background {
@@ -182,7 +180,7 @@ struct FloatingLyricsView: View {
                 .fill(.black.opacity(model.isGrabbable ? 0.35 : 0))
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.textFrame = $0 }
-        .animation(controller.reduceMotion ? NotchAnimation.reduced : .spring(response: 0.45, dampingFraction: 0.9), value: index)
+        .animation(controller.reduceMotion ? NotchAnimation.reduced : .easeOut(duration: 0.35), value: index)
         .animation(.easeOut(duration: 0.15), value: model.isGrabbable)
     }
 
@@ -198,8 +196,9 @@ struct FloatingLyricsView: View {
             LyricDots(start: lines[index].at, end: index + 1 < lines.count ? lines[index + 1].at : lines[index].at + 1,
                       media: media, contentColor: .white, size: controller.floatingLyricsSize * 0.37)
                 .frame(height: controller.floatingLyricsSize * 1.2)
+                .lyricShadow()
         } else {
-            SungText(line: lines[index], media: media, color: .white, resting: 0.5)
+            SungText(line: lines[index], media: media, color: .white, resting: 0.5, hasShadow: true)
                 .font(.system(size: controller.floatingLyricsSize, weight: .bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)

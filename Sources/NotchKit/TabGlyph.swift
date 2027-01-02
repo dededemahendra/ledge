@@ -84,15 +84,9 @@ struct TabGlyph: View {
                 symbol("iphone")
             }
         case NotchController.mediaActivityID:
-            SpinningArtwork(isPlaying: controller.media?.isPlaying ?? false, reduceMotion: controller.reduceMotion) {
-                Group {
-                    if let image = controller.mediaArtworkImage {
-                        Image(nsImage: image).resizable().scaledToFill()
-                    } else {
-                        Circle().fill(contentColor.opacity(0.25))
-                    }
-                }
-                .frame(width: 20, height: 20)
+            SpinningArtwork(image: controller.mediaArtworkImage, size: 20, isPlaying: controller.media?.isPlaying ?? false,
+                            reduceMotion: controller.reduceMotion) {
+                Circle().fill(contentColor.opacity(0.25))
             }
         default:
             symbol(display.symbolName ?? "circle.fill")
