@@ -6,6 +6,7 @@ import PowerService
 import HUDService
 import MediaService
 import DeviceService
+import DownloadService
 import CalendarService
 import TimerService
 import FocusService
@@ -185,6 +186,12 @@ final class AppModel {
         }
 
         agents.onMoment = { [weak self] in self?.showAgentMoment($0) }
+        downloads.onFinish = { [weak self] file in
+            guard let self else { return }
+            self.downloadedFile = file
+            self.refreshDownloads()
+            self.showEnd(file.lastPathComponent, passed: true, url: URL(string: "ledge://downloaded"))
+        }
         progress.onFinish = { [weak self] in self?.showProgressEnd($0, passed: $1) }
         commands.onResult = { [weak self] passed in self?.creatureReacts(passed ? .happy : .panic) }
         commands.onMoment = { [weak self] in self?.showCommandMoment($0) }
@@ -210,6 +217,7 @@ final class AppModel {
                 self?.refreshCreature()
                 self?.refreshRunningCommand()
                 self?.refreshProgress()
+                self?.refreshDownloads()
                 self?.refreshLiveActivityOnHover()
                 self?.showPendingUpdate()
                 self?.refreshGitHub()
@@ -256,6 +264,7 @@ final class AppModel {
         // The block stays in ~/.zshrc: it is the user's setting.
         commands.suspend()
         progress.suspend()
+        downloads.stop()
         call.stop()
         clearMediaTask?.cancel()
         clearMediaTask = nil
@@ -532,16 +541,53 @@ final class AppModel {
     private func showProgressEnd(_ label: String, passed: Bool) {
         creatureReacts(passed ? .happy : .panic)
         refreshProgress()
+        showEnd(label, passed: passed, url: nil)
+    }
+
+    private func showEnd(_ label: String, passed: Bool, url: URL?) {
         guard !presenter.isLocked else { return }
         let ttl = ActivityKind.command.defaultTTL ?? 5
         queue.insert(ActivityRecord(
             id: NotchController.commandActivityID, kind: .command, insertedAt: Date(), ttl: ttl,
             title: label, compactText: passed ? "Done" : "Failed",
-            symbolName: passed ? "checkmark.circle.fill" : "xmark.circle.fill", tint: passed ? .positive : .warning
+            symbolName: passed ? "checkmark.circle.fill" : "xmark.circle.fill", tint: passed ? .positive : .warning,
+            url: url
         ))
         publish()
         commandCaptionShown = label
         showCaption(label, for: ttl)
+    }
+
+    // MARK: - Downloads (2027-01-02)
+
+    private let downloads = DownloadMonitor()
+    private var downloadShown: ActivityRecord?
+    private var downloadSaid: Date?
+    private var downloadedFile: URL?
+
+    private func refreshDownloads() {
+        let now = Date()
+        downloads.tick(now: now)
+        guard !presenter.isLocked, let item = downloads.shown(now: now) else {
+            guard downloadShown != nil else { return }
+            downloadShown = nil
+            queue.remove(kind: .download)
+            publish()
+            return
+        }
+        let record = ActivityRecord(
+            id: NotchController.downloadActivityID, kind: .download, insertedAt: downloadShown?.insertedAt ?? now, ttl: nil,
+            title: item.name ?? "Downloading", compactText: item.fraction.map { "\(Int(($0 * 100).rounded(.down)))%" },
+            symbolName: "arrow.down.circle", barFill: item.fraction, url: URL(string: "ledge://downloads")
+        )
+        guard record.compactText != downloadShown?.compactText || record.title != downloadShown?.title else { return }
+        downloadShown = record
+        queue.insert(record)
+        publish()
+        if downloadSaid != item.started, let name = item.name, presenter.controller.activities.first?.id == record.id {
+            downloadSaid = item.started
+            showCaption(name)
+        }
     }
 
     /// Clears the caption only while it is still the command blip's.
@@ -694,7 +740,7 @@ final class AppModel {
                             id: hero.id, kind: Self.agentHeroKind(hero.kind), name: hero.name,
                             icon: hero.host.flatMap(agentIcon(for:)), detail: hero.detail,
                             isCommand: hero.isCommand, since: hero.since, url: agentURL(hero.id),
-                            ask: hero.ask
+                            ask: hero.ask, isClaude: hero.agent == .claude
                         )
                     },
                     rows: card.rows.map { row in
@@ -1462,6 +1508,7 @@ final class AppModel {
             clearCommandCaption()
             publish()
         }
+        if settings.showsDownloads { downloads.start() } else { downloads.stop() }
         if settings.showsScriptProgress {
             if !progress.isOn { progress.enable() }
         } else if progress.isOn || progress.problem != nil {
@@ -1893,6 +1940,16 @@ final class AppModel {
         // puts away: there is no window to bring.
         if url.scheme == "ledge", url.host() == "command-run" {
             if let app = commandRunApp { activateApp(bundleID: app.bundleID, pid: app.pid) }
+            return
+        }
+        // A download going opens its folder; one that is done, the file, as a
+        // double click in Finder would.
+        if url.scheme == "ledge", url.host() == "downloads" {
+            NSWorkspace.shared.open(downloads.folder)
+            return
+        }
+        if url.scheme == "ledge", url.host() == "downloaded" {
+            if let file = downloadedFile, !NSWorkspace.shared.open(file) { NSWorkspace.shared.open(downloads.folder) }
             return
         }
         if url.scheme == "ledge", url.host() == "progress" {

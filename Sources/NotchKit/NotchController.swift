@@ -373,10 +373,15 @@ public final class NotchController {
     /// (2027-01-02). Each says what it is in a caption once, as it starts.
     public static let commandRunActivityID = "command-run"
     public static let progressActivityID = "progress"
+    /// A browser's download: the same ring.
+    public static let downloadActivityID = "download"
+    /// The ids that draw a ring when they carry how far along they are.
+    static let ringActivityIDs: Set<String> = [timerActivityID, progressActivityID, downloadActivityID]
 
     public var isCommandLeading: Bool {
         guard let id = activities.first?.id else { return false }
         return id == Self.commandActivityID || id == Self.commandRunActivityID || id == Self.progressActivityID
+            || id == Self.downloadActivityID
     }
 
     public var isLiveActivityLeading: Bool {

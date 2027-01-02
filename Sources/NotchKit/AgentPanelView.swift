@@ -188,7 +188,7 @@ struct AgentPanelView: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    heroGlyph(hero.kind)
+                    heroGlyph(hero.kind, isClaude: hero.isClaude)
                     Text(Self.tag(hero.kind))
                         .font(.system(size: 9.5, weight: .semibold))
                         .tracking(0.6)
@@ -250,7 +250,7 @@ struct AgentPanelView: View {
     }
 
     @ViewBuilder
-    private func heroGlyph(_ kind: AgentPanelData.Hero.Kind) -> some View {
+    private func heroGlyph(_ kind: AgentPanelData.Hero.Kind, isClaude: Bool) -> some View {
         switch kind {
         case .needsYou:
             Image(systemName: "hand.raised.fill")
@@ -261,7 +261,8 @@ struct AgentPanelView: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(AgentColors.failed)
         case .working:
-            AgentGlyph(color: AgentColors.orange, count: nil, isRunning: true, reduceMotion: reduceMotion)
+            AgentGlyph(color: isClaude ? AgentColors.orange : contentColor, count: nil, isRunning: true, isClaude: isClaude,
+                       reduceMotion: reduceMotion)
         }
     }
 

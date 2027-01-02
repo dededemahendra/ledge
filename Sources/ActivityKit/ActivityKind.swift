@@ -47,6 +47,9 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
     /// A long command still going in a terminal that isn't in front
     /// (2027-01-02): sticky, under GitHub's checks, over an iPhone's.
     case commandRun
+    /// A browser's download (2027-01-02): sticky while it goes, under a long
+    /// command, over an iPhone's.
+    case download
     /// GitHub checks or a run of the user's going now (2026-10-22):
     /// sticky while anything runs, under a Clock timer (the user's own
     /// doing), over an iPhone Live Activity.
@@ -84,6 +87,7 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
         case .timer:        return 20
         case .progress:     return 19
         case .commandRun:   return 17
+        case .download:     return 16
         case .githubRun:    return 18
         case .liveActivity: return 15
         case .media:        return 10
@@ -110,6 +114,7 @@ public enum ActivityKind: String, Sendable, CaseIterable, Comparable {
         case .timer:        return nil
         case .progress:     return nil
         case .commandRun:   return nil
+        case .download:     return nil
         case .githubRun:    return nil
         case .liveActivity: return nil
         case .media:        return nil

@@ -20,9 +20,11 @@ public struct AgentPanelData: Sendable, Equatable {
         public let url: URL
         /// The ask Allow and Deny answer; nil for none (2027-01-02).
         public let ask: Int64?
+        public let isClaude: Bool
 
         public init(id: String, kind: Kind, name: String, icon: Data?, detail: String,
-                    isCommand: Bool, since: Date?, url: URL, ask: Int64? = nil) {
+                    isCommand: Bool, since: Date?, url: URL, ask: Int64? = nil, isClaude: Bool = true) {
+            self.isClaude = isClaude
             self.id = id
             self.ask = ask
             self.kind = kind

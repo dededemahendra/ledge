@@ -200,6 +200,12 @@ public enum PreviewStage {
             )], overflow: 0)
             c.setCaption("Deploy")
             return caption(scene, sample: "no script running")
+        case .download:
+            c.setActivities([NotchController.ActivityDisplay(
+                id: NotchController.downloadActivityID, title: "report.zip", compactText: "62%", barFill: 0.62
+            )], overflow: 0)
+            c.setCaption("report.zip")
+            return caption(scene, sample: "no download going")
         }
     }
 

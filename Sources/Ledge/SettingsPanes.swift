@@ -99,7 +99,7 @@ struct IslandSettings: View {
         self.settings = settings
         self.model = model
         _director = State(initialValue: PreviewDirector(
-            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .lowPeripheral, .focus, .timer, .call, .longCommand, .scriptProgress,
+            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .lowPeripheral, .focus, .timer, .call, .longCommand, .scriptProgress, .download,
                      .liveActivity, .meeting, .reminder, .lockScreen],
             isOn: { $0.isOn(in: settings) }
         ))
@@ -137,6 +137,7 @@ struct IslandSettings: View {
                     "phone.fill", \.showsCalls, .call)
                 row("Long commands", "terminal", \.showsLongCommands, .longCommand,
                     detail: model.longCommandsProblem)
+                row("Downloads", "arrow.down.circle", \.showsDownloads, .download)
                 row("Progress from scripts", "chart.bar.fill", \.showsScriptProgress, .scriptProgress,
                     detail: model.scriptProgressProblem ?? "~/.local/bin/ledge progress 40 \"Deploy\"")
             } header: {

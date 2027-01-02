@@ -16,6 +16,7 @@ public struct AgentHero: Sendable, Equatable {
     public let since: Date?
     /// The permission ask to answer, when the detail shows all of it (2027-01-02).
     public var ask: Int64?
+    public var agent = AgentKind.claude
 }
 
 /// One of the other sessions on the card.
@@ -51,9 +52,10 @@ public enum AgentPanelRows {
     /// there are not activity, so nothing is shown at all (2026-10-26).
     public static func card(_ sessions: [AgentSession], now: Date,
                             canAnswer: (AgentSession) -> Bool = { _ in false }) -> AgentCard {
-        guard let hero = pickHero(sessions, now: now, canAnswer: canAnswer) else {
+        guard var hero = pickHero(sessions, now: now, canAnswer: canAnswer) else {
             return AgentCard(hero: nil, rows: [])
         }
+        if let lead = sessions.first(where: { $0.id == hero.id }) { hero.agent = lead.kind }
         let live = sessions.contains {
             switch $0.state {
             case .waiting, .working: true

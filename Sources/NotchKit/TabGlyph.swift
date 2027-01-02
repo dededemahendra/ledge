@@ -60,7 +60,7 @@ struct TabGlyph: View {
                            isClaude: display.isClaude,
                            reduceMotion: controller.reduceMotion)
             }
-        case NotchController.timerActivityID, NotchController.progressActivityID:
+        case NotchController.timerActivityID, NotchController.progressActivityID, NotchController.downloadActivityID:
             if let fill = display.barFill {
                 TimerRing(fill: fill, color: tintColor(display.tint) ?? contentColor,
                           reduceMotion: controller.reduceMotion, size: 18)
