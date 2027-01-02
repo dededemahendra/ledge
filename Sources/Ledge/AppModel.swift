@@ -185,6 +185,7 @@ final class AppModel {
         }
 
         agents.onMoment = { [weak self] in self?.showAgentMoment($0) }
+        commands.onResult = { [weak self] passed in self?.creatureReacts(passed ? .happy : .panic) }
         commands.onMoment = { [weak self] in self?.showCommandMoment($0) }
         agents.onChange = { [weak self] in self?.publishAgentPanel() }
         connectAudioLevels()
@@ -204,6 +205,7 @@ final class AppModel {
                 self?.refreshTimer()
                 self?.refreshCall()
                 self?.refreshCharging()
+                self?.refreshCreature()
                 self?.refreshLiveActivityOnHover()
                 self?.showPendingUpdate()
                 self?.refreshGitHub()
@@ -388,6 +390,25 @@ final class AppModel {
         case .start where audioMeter.state != .unavailable: audioMeter.start()
         case .stop: audioMeter.stop()
         default: break
+        }
+    }
+
+    // MARK: - The creature (2027-01-02)
+
+    private var moodTask: Task<Void, Never>?
+
+    private func refreshCreature() {
+        if presenter.controller.creatureNaps != focus.isOn { presenter.controller.creatureNaps = focus.isOn }
+    }
+
+    /// Long enough to outlast the blip that says the same thing in words.
+    private func creatureReacts(_ mood: CreatureMood) {
+        presenter.controller.creatureMood = mood
+        moodTask?.cancel()
+        moodTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(14))
+            guard !Task.isCancelled else { return }
+            self?.presenter.controller.creatureMood = nil
         }
     }
 
@@ -820,6 +841,13 @@ final class AppModel {
 
     private func handleGitHubRound(_ snapshot: GitHubSnapshot, _ events: [GitHubEvent]) {
         githubAvatarFailed.removeAll()
+        for event in events {
+            switch event {
+            case .checksPassed, .runPassed: creatureReacts(.happy)
+            case .checksFailed, .runFailed: creatureReacts(.panic)
+            default: break
+            }
+        }
         if let url = snapshot.avatarURL { loadGitHubAvatar(url) }
         let wanted = events.filter(isWanted)
         if presenter.isLocked {
@@ -1182,6 +1210,7 @@ final class AppModel {
     /// else is a `guard` where the event lands.
     private func applySettings() {
         hud.setSuppressStockOSD(settings.showsVolumeBrightness)
+        device.setWatchesBatteries(settings.showsLowPeripherals)
         reconsiderAudioLevels()
         presenter.controller.showsCreature = settings.showsCreature
         presenter.controller.agentRunsAsSpinner = settings.agentRunningStyle == .spinner
@@ -1303,6 +1332,15 @@ final class AppModel {
             lastHeadphones = PreviewContent.Headphones(name: name, main: levels.main, left: levels.left,
                                                        right: levels.right, case: levels.`case`)
         }
+        if case .batteryLow = event {
+            guard settings.showsLowPeripherals else { return }
+            queue.insert(ActivityRecord(
+                id: NotchController.lowPeripheralActivityID, kind: .device, insertedAt: Date(), ttl: 5,
+                title: event.activityTitle, compactText: event.compactText, symbolName: event.symbolName, tint: .warning
+            ))
+            publish()
+            return
+        }
         guard settings.showsDevices else { return }
         queue.insert(
             ActivityRecord(
@@ -1386,8 +1424,8 @@ final class AppModel {
             holdThenClearMedia()
             return
         }
-        if MediaSourcePolicy.isBrowser(bundleIdentifier: source) {
-            let isShowing = presenter.controller.media != nil && MediaSourcePolicy.isBrowser(bundleIdentifier: mediaPayload.sourceIdentifier)
+        if MediaSourcePolicy.isVideo(bundleIdentifier: source) {
+            let isShowing = presenter.controller.media != nil && MediaSourcePolicy.isVideo(bundleIdentifier: mediaPayload.sourceIdentifier)
             let now = Date()
             // A shown video's first pause starts its hold now.
             let pausedSince = browserPausedSince ?? (isShowing && !payload.isPlaying ? now : nil)
@@ -2047,7 +2085,7 @@ final class AppModel {
     /// A call came or went: a browser's video steps aside for it, and comes
     /// back after if it still plays.
     private func reconsiderBrowserMedia() {
-        guard MediaSourcePolicy.isBrowser(bundleIdentifier: lastMediaPayload.sourceIdentifier) else { return }
+        guard MediaSourcePolicy.isVideo(bundleIdentifier: lastMediaPayload.sourceIdentifier) else { return }
         handle(lastMediaPayload)
     }
 

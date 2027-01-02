@@ -48,6 +48,8 @@ public final class CommandMonitor {
 
     public private(set) var status: Status = .off
     public var onMoment: ((CommandMoment) -> Void)?
+    /// Any long command that passed or failed, its terminal in front or not.
+    public var onResult: ((Bool) -> Void)?
 
     private let zshrc: ZshrcFile
     private let socket: URL
@@ -124,9 +126,13 @@ public final class CommandMonitor {
         stopListening()
     }
 
+    private static func counts(_ message: CommandMessage) -> Bool {
+        message.status != interrupted && message.seconds.isFinite && message.seconds >= threshold
+    }
+
     /// The moment a finished command makes, or nil to keep quiet.
     static func moment(for message: CommandMessage, frontmostPID: pid_t?, app: CallAppInfo?) -> CommandMoment? {
-        guard message.status != interrupted, message.seconds.isFinite, message.seconds >= threshold else { return nil }
+        guard counts(message) else { return nil }
         if let app, let frontmostPID, app.pid == frontmostPID { return nil }
         return CommandMoment(label: message.label, passed: message.status == 0, seconds: message.seconds, app: app)
     }
@@ -151,6 +157,7 @@ public final class CommandMonitor {
             Self.log.debug("dropped an unreadable line")
             return
         }
+        if Self.counts(message) { onResult?(message.status == 0) }
         let app = appFor(message.pids)
         guard let moment = Self.moment(for: message, frontmostPID: frontmostPID(), app: app) else { return }
         onMoment?(moment)

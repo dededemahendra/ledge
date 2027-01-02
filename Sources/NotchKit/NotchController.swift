@@ -319,6 +319,11 @@ public final class NotchController {
     /// the bars or the output glyph. `AppModel` sets it from the setting.
     public var showsCreature = false
 
+    /// What the creature makes of a build or its tests, for a few seconds, and
+    /// whether it naps through a Focus (2027-01-02). `AppModel` sets both.
+    public var creatureMood: CreatureMood?
+    public var creatureNaps = false
+
     /// A running agent draws a spinning ring in place of Claude's mark
     /// (2026-12-16). `AppModel` sets it from the setting.
     public var agentRunsAsSpinner = false
@@ -721,6 +726,10 @@ public final class NotchController {
 
     /// `AppModel` inserts every device (output-route) record with this id.
     public static let deviceActivityID = "device"
+
+    /// `AppModel` inserts a low mouse, keyboard or headset with this id
+    /// (2027-01-02): its glyph left and its charge right, music or not.
+    public static let lowPeripheralActivityID = "low-peripheral"
 
     /// `AppModel` inserts every power record with this id.
     public static let powerActivityID = "power"

@@ -1259,7 +1259,10 @@ public struct NotchRootView: View {
         return Group {
             switch visual {
             case .creature:
-                CreatureView(levels: controller.audioLevels, isPlaying: playing, color: contentColor, reduceMotion: controller.reduceMotion)
+                // A Focus puts it to bed, whatever plays (2027-01-02); news wakes it otherwise.
+                CreatureView(levels: controller.audioLevels,
+                             isPlaying: !controller.creatureNaps && (playing || controller.creatureMood != nil),
+                             mood: controller.creatureMood, color: contentColor, reduceMotion: controller.reduceMotion)
                     .transition(.blurReplace)
             case .bars:
                 LevelBars(

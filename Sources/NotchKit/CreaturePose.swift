@@ -1,5 +1,9 @@
 import Foundation
 
+/// What the creature makes of the news (2027-01-02): checks or a long command
+/// that passed, or that failed.
+public enum CreatureMood: Sendable, Equatable { case happy, panic }
+
 /// How the little creature in the ear holds itself at one instant (2026-12-16),
 /// worked out from whether music plays, the beat (`bass`, 0...1) if the audio
 /// visualizer is listening, and the time. Pure, so its behaviour is tested without drawing.
@@ -27,6 +31,10 @@ struct CreaturePose: Equatable {
     var mouthOpen: CGFloat = 0
     /// Degrees the whole body leans, about its feet.
     var tilt: CGFloat = 0
+    /// 0 to 1, eyes squeezed into happy arches.
+    var eyesHappy: CGFloat = 0
+    /// 0 to 1, eyes wide with alarm.
+    var eyesWide: CGFloat = 0
 
     static let blinkEvery = 4.0
     static let blinkLasts = 0.15
@@ -40,11 +48,13 @@ struct CreaturePose: Equatable {
     /// `sleep` blends the awake and asleep poses: nil means the end that
     /// `isPlaying` says (0 playing, 1 paused), a number in 0...1 a moment on the
     /// way between, so the view can ease from one to the other.
-    static func make(isPlaying: Bool, bass: Float?, time: Double, sleep: CGFloat? = nil) -> CreaturePose {
+    static func make(isPlaying: Bool, bass: Float?, time: Double, sleep: CGFloat? = nil,
+                     mood: CreatureMood? = nil, moodAmount: CGFloat = 1) -> CreaturePose {
         let raw = sleep ?? (isPlaying ? 0 : 1)
         let amount: CGFloat = raw.isFinite ? min(max(raw, 0), 1) : 0
         if amount >= 1 { return asleepPose(time: time) }
-        let awake = awakePose(bass: bass, time: time)
+        var awake = awakePose(bass: bass, time: time)
+        if let mood, moodAmount > 0 { awake = awake.mixed(with: moodPose(mood, time: time), amount: min(moodAmount, 1)) }
         if amount <= 0 { return awake }
         // Between: everything lively fades out and the eyes close together.
         let rest = 1 - amount
@@ -60,7 +70,46 @@ struct CreaturePose: Equatable {
         pose.handWave = awake.handWave * rest
         pose.mouthOpen = awake.mouthOpen * rest
         pose.tilt = awake.tilt * rest
+        pose.eyesHappy = awake.eyesHappy * rest
+        pose.eyesWide = awake.eyesWide * rest
         pose.sleep = amount
+        return pose
+    }
+
+    /// Happy: a hop with both hands up and its eyes squeezed shut. Panic: low to
+    /// the ground, eyes wide and darting, mouth open, hands flapping.
+    private static func moodPose(_ mood: CreatureMood, time: Double) -> CreaturePose {
+        switch mood {
+        case .happy:
+            let hop = CGFloat(abs(sin(time * .pi / 0.55)))
+            var pose = CreaturePose(squash: 0.95 + 0.17 * hop, lift: 3 * hop, eyesClosed: 0, asleep: false)
+            pose.handWave = CGFloat(sin(time * 2 * .pi / 0.55))
+            pose.mouthOpen = 0.45
+            pose.eyesHappy = 1
+            return pose
+        case .panic:
+            var pose = CreaturePose(squash: 0.93 + 0.02 * CGFloat(sin(time * 2 * .pi / 0.3)), lift: 0, eyesClosed: 0, asleep: false)
+            pose.handWave = CGFloat(sin(time * 2 * .pi / 0.35))
+            pose.lookX = CGFloat(sin(time * 2 * .pi / 0.9))
+            pose.tilt = 2 * CGFloat(sin(time * 2 * .pi / 0.45))
+            pose.mouthOpen = 0.9
+            pose.eyesWide = 1
+            return pose
+        }
+    }
+
+    /// Part of the way from this pose to another.
+    private func mixed(with other: CreaturePose, amount: CGFloat) -> CreaturePose {
+        func mix(_ key: KeyPath<CreaturePose, CGFloat>) -> CGFloat { self[keyPath: key] + (other[keyPath: key] - self[keyPath: key]) * amount }
+        var pose = CreaturePose(squash: mix(\.squash), lift: mix(\.lift),
+                                eyesClosed: eyesClosed + (other.eyesClosed - eyesClosed) * Float(amount), asleep: false)
+        pose.lookX = mix(\.lookX)
+        pose.earTwitch = mix(\.earTwitch)
+        pose.handWave = mix(\.handWave)
+        pose.mouthOpen = mix(\.mouthOpen)
+        pose.tilt = mix(\.tilt)
+        pose.eyesHappy = mix(\.eyesHappy)
+        pose.eyesWide = mix(\.eyesWide)
         return pose
     }
 
@@ -100,9 +149,14 @@ struct CreaturePose: Equatable {
     /// The pose under Reduce Motion: no bounce, no breathing, no blinking, no
     /// glancing. Awake with open eyes while music plays, asleep with shut ones
     /// when it does not.
-    static func still(isPlaying: Bool) -> CreaturePose {
+    static func still(isPlaying: Bool, mood: CreatureMood? = nil) -> CreaturePose {
         var pose = CreaturePose(squash: 1, lift: 0, eyesClosed: isPlaying ? 0 : 1, asleep: !isPlaying)
         pose.sleep = isPlaying ? 0 : 1
+        if isPlaying, let mood {
+            pose.eyesHappy = mood == .happy ? 1 : 0
+            pose.eyesWide = mood == .panic ? 1 : 0
+            pose.mouthOpen = mood == .panic ? 0.9 : 0
+        }
         return pose
     }
 }

@@ -35,7 +35,24 @@ public enum MediaSourcePolicy {
         "com.brave.browser",
     ]
 
+    /// Video players (2027-01-02), lowercased: a film is held to the browsers'
+    /// rules, so a paused one does not keep the island for the evening.
+    public static let playerBundleIdentifiers: Set<String> = [
+        "com.colliderli.iina",
+        "org.videolan.vlc",
+        "com.apple.quicktimeplayerx",
+        "com.firecore.infuse",
+    ]
+
     public static let allowedBundleIdentifiers = musicBundleIdentifiers.union(browserBundleIdentifiers)
+        .union(playerBundleIdentifiers)
+
+    /// Whether `BrowserVideoGate` decides for this source: browsers and players.
+    public static func isVideo(bundleIdentifier: String?) -> Bool {
+        guard let bundleIdentifier else { return false }
+        return isBrowser(bundleIdentifier: bundleIdentifier)
+            || playerBundleIdentifiers.contains(bundleIdentifier.lowercased())
+    }
 
     public static func isBrowser(bundleIdentifier: String?) -> Bool {
         guard let bundleIdentifier else { return false }

@@ -16,6 +16,9 @@ public final class FocusService {
     /// readable — the menu offers the Settings pane; the blip works anyway.
     public private(set) var detail: ServiceAvailability = .needsPermission("Full Disk Access")
 
+    /// Whether a Focus is on now (2027-01-02); off until the first sign of one.
+    public private(set) var isOn = false
+
     private let database = FocusDatabaseReader()
     private var sizeDeriver = FocusSizeDeriver()
     private var lastModified: Date?
@@ -62,6 +65,7 @@ public final class FocusService {
                 Self.log.notice("focus: database readable — symbol, colour and name available")
             }
             defer { lastMode = current; lastModified = modified; hasBaseline = true }
+            isOn = current != nil
             _ = sizeDeriver.sample(size: size)   // keep the fallback's baseline honest
             guard hasBaseline, modified != lastModified else { return }
             if let event = FocusEvent.transition(from: lastMode, to: current) {
@@ -78,6 +82,7 @@ public final class FocusService {
         lastModified = modified
         hasBaseline = true
         if let event = sizeDeriver.sample(size: size) {
+            isOn = event.isOn
             Self.log.notice("focus \(event.isOn ? "on" : "off", privacy: .public) (assertions file \(size, privacy: .public) bytes)")
             continuation?.yield(event)
         }

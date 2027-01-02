@@ -12,6 +12,8 @@ public enum AudioTransport: Sendable, Equatable {
 
 public enum DeviceEvent: Sendable, Equatable {
     case outputChanged(name: String, transport: AudioTransport, battery: PeripheralLevels?)
+    /// A mouse, keyboard or headset about to run out (2027-01-02).
+    case batteryLow(PeripheralReading)
 
     /// One reading in the trailing ear beside others (2026-09-30): a bud
     /// or the case, with its glyph where the product has one.
@@ -28,11 +30,13 @@ public enum DeviceEvent: Sendable, Equatable {
     public var activityTitle: String {
         switch self {
         case .outputChanged(let name, _, _): return name
+        case .batteryLow(let reading): return reading.name
         }
     }
 
     /// A single figure, for peripherals with one battery. Buds use `parts`.
     public var compactText: String? {
+        if case .batteryLow(let reading) = self { return "\(reading.level)%" }
         guard case .outputChanged(_, _, let levels?) = self, !levels.hasBuds, let main = levels.main else { return nil }
         return "\(main)%"
     }
@@ -56,6 +60,7 @@ public enum DeviceEvent: Sendable, Equatable {
         switch self {
         case .outputChanged(let name, let transport, _):
             return Self.glyph(name: name, transport: transport)
+        case .batteryLow(let reading): return reading.symbolName
         }
     }
 

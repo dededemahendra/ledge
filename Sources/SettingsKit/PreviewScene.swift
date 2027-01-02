@@ -5,7 +5,7 @@ import LedgeSettings
 /// for each option that makes the island do something. `PreviewStage`
 /// puts a private island into a scene; `PreviewDirector` picks which.
 public enum PreviewScene: String, CaseIterable, Sendable {
-    case volume, brightness, capsLock, battery, headphones, focus, timer, call, liveActivity
+    case volume, brightness, capsLock, battery, headphones, lowPeripheral, focus, timer, call, liveActivity
     case meeting, reminder, nowPlaying, songCaption, hoverCard, lockScreen, update
     case githubRunning, githubChecks, githubReviews, githubMerges, githubRequests, githubRuns
     case agentWaiting, agentWorking, agentFinished, agentFailed
@@ -18,6 +18,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .capsLock:            return "Caps Lock"
         case .battery:             return "Battery and charging"
         case .headphones:          return "Headphones and speakers"
+        case .lowPeripheral:       return "Low mouse, keyboard or headset"
         case .focus:               return "Focus"
         case .timer:               return "Clock timers and stopwatch"
         case .call:                return "Calls"
@@ -52,6 +53,7 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         case .capsLock:               return settings.showsCapsLock
         case .battery:                return settings.showsBattery
         case .headphones:             return settings.showsDevices
+        case .lowPeripheral:          return settings.showsLowPeripherals
         case .focus:                  return settings.showsFocus
         case .timer:                  return settings.showsClockTimers
         case .call:                   return settings.showsCalls

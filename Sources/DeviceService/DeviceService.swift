@@ -74,6 +74,29 @@ public final class DeviceService {
         }
     }
 
+    private var lowBattery = LowBatteryWatch()
+    private var batteryTask: Task<Void, Never>?
+
+    /// Looks at every peripheral's charge half a minute after launch, then
+    /// every ten (2027-01-02): a charge moves that slowly, and the profiler
+    /// is a child process.
+    public func setWatchesBatteries(_ watches: Bool) {
+        guard watches != (batteryTask != nil) else { return }
+        batteryTask?.cancel()
+        batteryTask = !watches ? nil : Task { @MainActor [weak self] in
+            var wait = Duration.seconds(30)
+            while true {
+                try? await Task.sleep(for: wait)
+                guard !Task.isCancelled else { return }
+                let devices = await BluetoothProfile.run()
+                guard let self, !Task.isCancelled else { return }
+                let readings = PeripheralReading.merged(bluetooth: devices, hid: PeripheralBattery.all())
+                if let low = self.lowBattery.update(readings) { self.continuation?.yield(.batteryLow(low)) }
+                wait = .seconds(600)
+            }
+        }
+    }
+
     /// The profiler's levels for `name`, or `nil` after three seconds.
     static func profiledLevels(forDeviceNamed name: String) async -> PeripheralLevels? {
         await withTaskGroup(of: PeripheralLevels?.self) { group in
@@ -94,6 +117,7 @@ public final class DeviceService {
     }
 
     public func stop() {
+        setWatchesBatteries(false)
         catalog?.stop()
         catalog = nil
         route?.stop()

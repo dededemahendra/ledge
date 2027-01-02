@@ -9,7 +9,7 @@ import Testing
     #expect(MediaSourcePolicy.isAllowed(bundleIdentifier: "com.apple.Safari"), "browsers, behind BrowserVideoGate")
     #expect(MediaSourcePolicy.isAllowed(bundleIdentifier: "company.thebrowser.Browser"), "Arc")
     #expect(!MediaSourcePolicy.isAllowed(bundleIdentifier: "net.imput.helium"), "a browser not on the list")
-    #expect(!MediaSourcePolicy.isAllowed(bundleIdentifier: "com.apple.QuickTimePlayerX"))
+    #expect(MediaSourcePolicy.isAllowed(bundleIdentifier: "com.apple.QuickTimePlayerX"), "a player, behind the same gate")
     #expect(!MediaSourcePolicy.isAllowed(bundleIdentifier: "us.zoom.xos"))
     #expect(!MediaSourcePolicy.isAllowed(bundleIdentifier: nil), "no source at all is not a source")
     #expect(!MediaSourcePolicy.isAllowed(bundleIdentifier: ""))

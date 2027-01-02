@@ -163,6 +163,10 @@ private func fresh() -> (AppSettings, UserDefaults) {
     for browser in AppSettings.knownBrowserSources {
         #expect(MediaSourcePolicy.isBrowser(bundleIdentifier: browser.id), "\(browser.name)")
     }
+    for player in AppSettings.knownPlayerSources {
+        #expect(MediaSourcePolicy.isVideo(bundleIdentifier: player.id) && !MediaSourcePolicy.isBrowser(bundleIdentifier: player.id))
+    }
+    #expect(Set(AppSettings.knownPlayerSources.map(\.id)) == MediaSourcePolicy.playerBundleIdentifiers)
     #expect(AppSettings.knownBrowserSources.contains { $0.id == "company.thebrowser.dia" })
 }
 

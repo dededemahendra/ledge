@@ -9,6 +9,8 @@ import SwiftUI
 struct CreatureView: View {
     let levels: AudioLevels
     let isPlaying: Bool
+    /// Good or bad news, for a few seconds (2027-01-02).
+    let mood: CreatureMood?
     let color: Color
     let reduceMotion: Bool
 
@@ -21,9 +23,14 @@ struct CreatureView: View {
         nonmutating set { _transition.wrappedValue = newValue }
     }
 
-    init(levels: AudioLevels, isPlaying: Bool, color: Color, reduceMotion: Bool) {
+    /// How far into its mood it is, and which: the last one stays while it fades.
+    private var _moodTransition = State(initialValue: SleepTransition(from: 0, target: 0, start: .distantPast))
+    private var _lastMood = State<CreatureMood?>(initialValue: nil)
+
+    init(levels: AudioLevels, isPlaying: Bool, mood: CreatureMood? = nil, color: Color, reduceMotion: Bool) {
         self.levels = levels
         self.isPlaying = isPlaying
+        self.mood = mood
         self.color = color
         self.reduceMotion = reduceMotion
         let end: CGFloat = isPlaying ? 0 : 1
@@ -36,10 +43,11 @@ struct CreatureView: View {
         let bass: Float? = levels.state == .listening ? levels.beat : nil
         TimelineView(.animation(paused: reduceMotion)) { context in
             let pose = reduceMotion
-                ? CreaturePose.still(isPlaying: isPlaying)
+                ? CreaturePose.still(isPlaying: isPlaying, mood: mood)
                 : CreaturePose.make(
                     isPlaying: isPlaying, bass: bass, time: context.date.timeIntervalSinceReferenceDate,
-                    sleep: transition.value(at: context.date)
+                    sleep: transition.value(at: context.date),
+                    mood: mood ?? _lastMood.wrappedValue, moodAmount: _moodTransition.wrappedValue.value(at: context.date)
                 )
             let snoreTime: Double? = reduceMotion ? nil : context.date.timeIntervalSinceReferenceDate
             Canvas { canvas, size in draw(pose, in: &canvas, size: size, snoreTime: snoreTime) }
@@ -50,6 +58,11 @@ struct CreatureView: View {
         // starts from wherever it has got to.
         .onChange(of: isPlaying) { _, playing in
             transition = transition.retargeted(to: playing ? 0 : 1, at: Date())
+        }
+        .onChange(of: mood, initial: true) { _, mood in
+            if let mood { _lastMood.wrappedValue = mood }
+            guard (mood == nil ? 0 : 1) != _moodTransition.wrappedValue.target else { return }
+            _moodTransition.wrappedValue = _moodTransition.wrappedValue.retargeted(to: mood == nil ? 0 : 1, at: Date())
         }
     }
 
@@ -111,7 +124,13 @@ struct CreatureView: View {
             // Eyes squint as they close and turn into a happy curve at the end, so
             // a drowsy cat is half-shut for a moment instead of switching.
             let shut = CGFloat(pose.eyesClosed)
-            let curveAmount = min(max((shut - 0.5) / 0.5, 0), 1)
+            let curveAmount = min(max((shut - 0.5) / 0.5, 0), 1) * (1 - pose.eyesHappy)
+            if pose.eyesHappy > 0 {
+                var arch = Path()
+                arch.move(to: CGPoint(x: x - 1.4, y: eyeY + 0.9))
+                arch.addQuadCurve(to: CGPoint(x: x + 1.4, y: eyeY + 0.9), control: CGPoint(x: x, y: eyeY - 1.6))
+                canvas.stroke(arch, with: .color(.black.opacity(pose.eyesHappy)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            }
             if curveAmount > 0 {
                 var curve = Path()
                 curve.move(to: CGPoint(x: x - 1.2, y: eyeY + 0.4))
@@ -119,10 +138,11 @@ struct CreatureView: View {
                 canvas.stroke(curve, with: .color(.black.opacity(curveAmount)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
             }
             if curveAmount < 1 {
-                let height = max(0.5, 3 * (1 - shut * 0.85))
+                let height = max(0.5, 3 * (1 - shut * 0.85)) + pose.eyesWide
+                let width = 2.4 + 0.6 * pose.eyesWide
                 canvas.fill(
-                    Path(ellipseIn: CGRect(x: x - 1.2, y: eyeY + 0.1 - height / 2, width: 2.4, height: height)),
-                    with: .color(.black.opacity(1 - curveAmount))
+                    Path(ellipseIn: CGRect(x: x - width / 2, y: eyeY + 0.1 - height / 2, width: width, height: height)),
+                    with: .color(.black.opacity((1 - curveAmount) * (1 - pose.eyesHappy)))
                 )
             }
         }

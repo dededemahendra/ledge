@@ -16,6 +16,7 @@ public final class AppSettings {
         public static let showsCapsLock = "showsCapsLock"
         public static let showsBattery = "showsBattery"
         public static let showsDevices = "showsDevices"
+        public static let showsLowPeripherals = "showsLowPeripherals"
         public static let showsCalendarEvents = "showsCalendarEvents"
         public static let showsReminders = "showsReminders"
         public static let showsFocus = "showsFocus"
@@ -73,7 +74,15 @@ public final class AppSettings {
         ("com.brave.browser", "Brave"),
     ]
 
-    public static let knownMediaSources = knownMusicSources + knownBrowserSources
+    /// Video players the island follows (2027-01-02).
+    public static let knownPlayerSources: [(id: String, name: String)] = [
+        ("com.colliderli.iina", "IINA"),
+        ("org.videolan.vlc", "VLC"),
+        ("com.apple.quicktimeplayerx", "QuickTime Player"),
+        ("com.firecore.infuse", "Infuse"),
+    ]
+
+    public static let knownMediaSources = knownMusicSources + knownPlayerSources + knownBrowserSources
 
     /// Hover dwell choices, in seconds: the island opens as soon as the
     /// cursor rests this long.
@@ -96,6 +105,8 @@ public final class AppSettings {
     public var showsCapsLock: Bool { didSet { save(showsCapsLock, Key.showsCapsLock) } }
     public var showsBattery: Bool { didSet { save(showsBattery, Key.showsBattery) } }
     public var showsDevices: Bool { didSet { save(showsDevices, Key.showsDevices) } }
+    /// A mouse, keyboard or headset running low (2027-01-02).
+    public var showsLowPeripherals: Bool { didSet { save(showsLowPeripherals, Key.showsLowPeripherals) } }
     public var showsCalendarEvents: Bool { didSet { save(showsCalendarEvents, Key.showsCalendarEvents) } }
     public var showsReminders: Bool { didSet { save(showsReminders, Key.showsReminders) } }
     public var showsFocus: Bool { didSet { save(showsFocus, Key.showsFocus) } }
@@ -159,6 +170,7 @@ public final class AppSettings {
         showsCapsLock = defaults.object(forKey: Key.showsCapsLock) as? Bool ?? true
         showsBattery = defaults.object(forKey: Key.showsBattery) as? Bool ?? true
         showsDevices = defaults.object(forKey: Key.showsDevices) as? Bool ?? true
+        showsLowPeripherals = defaults.object(forKey: Key.showsLowPeripherals) as? Bool ?? true
         showsCalendarEvents = defaults.object(forKey: Key.showsCalendarEvents) as? Bool ?? true
         showsReminders = defaults.object(forKey: Key.showsReminders) as? Bool ?? true
         showsFocus = defaults.object(forKey: Key.showsFocus) as? Bool ?? true

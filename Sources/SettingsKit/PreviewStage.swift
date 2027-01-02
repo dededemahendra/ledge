@@ -90,6 +90,13 @@ public enum PreviewStage {
                 parts: event.parts?.map { .init(symbolName: $0.symbolName, text: $0.text) }
             )], overflow: 0)
             return caption(scene, sample: content.headphones == nil ? "no headphones connected" : nil)
+        case .lowPeripheral:
+            let event = DeviceEvent.batteryLow(PeripheralReading(name: "Magic Mouse", level: 12))
+            c.setActivities([NotchController.ActivityDisplay(
+                id: NotchController.lowPeripheralActivityID, title: event.activityTitle, compactText: event.compactText,
+                symbolName: event.symbolName, tint: .warning
+            )], overflow: 0)
+            return caption(scene, sample: "nothing running low")
         case .focus:
             let f = content.focus ?? PreviewSample.focus
             let event = FocusEvent.on(FocusMode(identifier: "preview", name: f.name, symbolName: f.symbolName, tintColorName: f.tintName))

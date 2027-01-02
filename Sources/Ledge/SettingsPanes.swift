@@ -80,7 +80,7 @@ struct IslandSettings: View {
         self.settings = settings
         self.model = model
         _director = State(initialValue: PreviewDirector(
-            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .focus, .timer, .call, .longCommand,
+            scenes: [.volume, .brightness, .capsLock, .battery, .headphones, .lowPeripheral, .focus, .timer, .call, .longCommand,
                      .liveActivity, .meeting, .reminder, .lockScreen],
             isOn: { $0.isOn(in: settings) }
         ))
@@ -108,6 +108,8 @@ struct IslandSettings: View {
                     "battery.100percent.bolt", \.showsBattery, .battery)
                 row("Headphones and speakers",
                     "headphones", \.showsDevices, .headphones)
+                row("Low mouse, keyboard or headset",
+                    "battery.25percent", \.showsLowPeripherals, .lowPeripheral)
                 row("Focus",
                     "moon.fill", \.showsFocus, .focus)
                 row("Clock timers and stopwatch",
@@ -223,7 +225,7 @@ struct MediaSettings: View {
                 Text("Now playing from")
             }
             Section {
-                sourceRows(AppSettings.knownBrowserSources, content: content)
+                sourceRows(AppSettings.knownPlayerSources + AppSettings.knownBrowserSources, content: content)
             } header: {
                 Text("Video from")
             }

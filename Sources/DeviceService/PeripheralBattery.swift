@@ -53,10 +53,15 @@ public enum PeripheralBattery {
     /// Apple and Beats peripherals, through the HID battery service —
     /// no Bluetooth permission involved.
     public static func levels(forDeviceNamed name: String) -> PeripheralLevels? {
+        best(among: all(), wanted: name)?.levels
+    }
+
+    /// Every peripheral the HID battery service reports now.
+    static func all() -> [Candidate] {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(
             kIOMainPortDefault, IOServiceMatching("AppleDeviceManagementHIDEventService"), &iterator
-        ) == KERN_SUCCESS else { return nil }
+        ) == KERN_SUCCESS else { return [] }
         defer { IOObjectRelease(iterator) }
 
         var candidates: [Candidate] = []
@@ -70,7 +75,7 @@ public enum PeripheralBattery {
             else { continue }
             candidates.append(Candidate(product: product, levels: levels))
         }
-        return best(among: candidates, wanted: name)?.levels
+        return candidates
     }
 
     static func best(among candidates: [Candidate], wanted: String) -> Candidate? {
